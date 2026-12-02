@@ -6,7 +6,7 @@ afterEach(() => {
   cleanup();
 });
 describe('OperationalClockList', () => {
-  it('replaces duplicate mission clock labels without retaining a stale fifth clock', () => {
+  it('renders updated mission clock labels and times without retaining stale clocks', () => {
     const fixed = [
       { label: 'Zulu / UTC', time_zone: 'UTC' },
       { label: 'Washington, DC', time_zone: 'America/New_York' },
@@ -37,6 +37,7 @@ describe('OperationalClockList', () => {
     expect(screen.queryAllByText('Erick, OK')).toHaveLength(0);
     expect(screen.getByText('Omaha, NE')).not.toBeNull();
     expect(screen.getByText('Tokyo, JP')).not.toBeNull();
+    expect(screen.getByText('10:00:00')).not.toBeNull();
   });
 
   it('renders every configured operational clock', () => {

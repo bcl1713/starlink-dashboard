@@ -50,6 +50,7 @@ test.describe('Configuration Clocks', () => {
   test('saves edited clock settings', async ({ page }) => {
     await page.goto('/configuration');
     await page.getByLabel('Clock 3 label').fill('Andrews AFB, MD');
+    await page.getByLabel('Clock 3 timezone').fill('America/New_York');
     const updateRequest = page.waitForRequest(
       (request) =>
         request.url().endsWith('/api/overview-clocks/settings') &&
@@ -70,7 +71,7 @@ test.describe('Configuration Clocks', () => {
         },
         {
           label: 'Andrews AFB, MD',
-          time_zone: 'America/Chicago',
+          time_zone: 'America/New_York',
         },
         { label: 'Tokyo, JP', time_zone: 'Asia/Tokyo' },
       ],
