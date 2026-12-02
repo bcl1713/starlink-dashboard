@@ -210,7 +210,8 @@ class StarlinkClient:
             self.connect()
 
         try:
-            status, obstruction, alerts = starlink_grpc.status_data(
+            # The library can append groups such as software-update details.
+            status, obstruction, alerts, *_ = starlink_grpc.status_data(
                 context=self.context
             )
             return status, obstruction, alerts
@@ -252,7 +253,7 @@ class StarlinkClient:
             self.connect()
 
         try:
-            status, _, _ = starlink_grpc.status_data(context=self.context)
+            status = starlink_grpc.status_data(context=self.context)[0]
             return {
                 "enabled": status.get("gps_enabled", False),
                 "ready": status.get("gps_ready", False),
