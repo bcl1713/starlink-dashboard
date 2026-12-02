@@ -333,6 +333,11 @@ class TestStarlinkClientHistoryStats:
 class TestStarlinkClientTelemetry:
     """Test comprehensive telemetry retrieval."""
 
+    @pytest.mark.parametrize(
+        "software_update_groups",
+        [(), ({"software_update_progress": 0.5},)],
+        ids=["legacy", "with-software-update"],
+    )
     @patch("app.live.client.starlink_grpc.history_stats")
     @patch("app.live.client.starlink_grpc.location_data")
     @patch("app.live.client.starlink_grpc.status_data")
@@ -343,6 +348,7 @@ class TestStarlinkClientTelemetry:
         mock_status,
         mock_location,
         mock_history,
+        software_update_groups,
     ):
         """Test successful comprehensive telemetry retrieval."""
         mock_context = MagicMock()
@@ -364,7 +370,12 @@ class TestStarlinkClientTelemetry:
             "valid_s": None,
         }
         alert_dict = {}
-        mock_status.return_value = (status_dict, obstruction_dict, alert_dict)
+        mock_status.return_value = (
+            status_dict,
+            obstruction_dict,
+            alert_dict,
+            *software_update_groups,
+        )
 
         # Mock location data
         location_dict = {
@@ -629,9 +640,16 @@ def test_scaled_nonfinite_value_is_unavailable(observation_source, metric, key):
 class TestStarlinkClientGPSConfig:
     """Test GPS configuration methods."""
 
+    @pytest.mark.parametrize(
+        "software_update_groups",
+        [(), ({"software_update_progress": 0.5},)],
+        ids=["legacy", "with-software-update"],
+    )
     @patch("app.live.client.starlink_grpc.status_data")
     @patch("app.live.client.starlink_grpc.ChannelContext")
-    def test_get_gps_config_success(self, mock_context_class, mock_status):
+    def test_get_gps_config_success(
+        self, mock_context_class, mock_status, software_update_groups
+    ):
         """Test successful GPS config retrieval."""
         mock_context = MagicMock()
         mock_context_class.return_value = mock_context
@@ -641,7 +659,7 @@ class TestStarlinkClientGPSConfig:
             "gps_ready": True,
             "gps_sats": 12,
         }
-        mock_status.return_value = (status_dict, {}, {})
+        mock_status.return_value = (status_dict, {}, {}, *software_update_groups)
 
         client = StarlinkClient()
         config = client.get_gps_config()
