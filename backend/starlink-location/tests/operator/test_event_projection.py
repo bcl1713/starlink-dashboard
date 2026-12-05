@@ -349,9 +349,20 @@ def test_transport_advisory_headlines_keep_semantic_keys(
     assert event.transport == transport
     if field == "x":
         span["x_concurrency_only"] = True
-        concurrent = derive(
-            service, clock, models={"leg-a": {"capability_spans": [span]}}
-        )[0]
-        assert concurrent.title == "X-Band Concurrency Restriction"
-        assert concurrent.advisory_type == "concurrency_restriction"
-        assert concurrent.significance == "degraded"
+        assert all(
+            event.transport != "X"
+            for event in derive(
+                service, clock, models={"leg-a": {"capability_spans": [span]}}
+            )
+        )
+
+
+def test_cached_concurrency_only_window_is_not_emitted():
+    from app.operator.restriction_windows import restriction_windows
+
+    model = {
+        "_restriction_windows": (
+            ("X", ("x_concurrency_only",), 0, 100, 200, "degraded"),
+        )
+    }
+    assert list(restriction_windows(model)) == []

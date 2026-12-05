@@ -11,6 +11,8 @@ def restriction_windows(model):
     """Yield the exact transport/cause windows emitted by the event feed."""
     if "_restriction_windows" in model:
         for window in model["_restriction_windows"]:
+            if "x_concurrency_only" in window[1]:
+                continue
             if transport_event_allowed(model, window[0], window[3]):
                 yield window
         return
@@ -41,15 +43,13 @@ def restriction_windows(model):
             if capability.get(field) != "unavailable":
                 continue
             concurrent = field == "x" and capability.get("x_concurrency_only") is True
+            if concurrent:
+                continue  # Historical coordination-only X loss is retired.
             spans.append(
                 (
                     transport,
-                    "degraded" if concurrent else "unavailable",
-                    (
-                        ("x_concurrency_only",)
-                        if concurrent
-                        else ("modeled_capability", transport)
-                    ),
+                    "unavailable",
+                    ("modeled_capability", transport),
                     _time(capability["start_utc"]),
                     _time(capability["end_utc"]),
                 )

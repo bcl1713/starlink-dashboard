@@ -69,14 +69,14 @@ def test_concurrency_plus_independent_block_is_not_fallback(hard):
     assert result.statistics["outage_seconds"] == 1200
 
 
-def test_policy_concurrency_uses_physical_capability():
+def test_retired_policy_concurrency_uses_physical_x_capability():
     result = timeline(raw=("x_aft_cone",), policy="offline", x="offline")
     caps = capabilities_from_timeline(result)
-    assert caps[0].x == "unavailable"
-    assert caps[0].x_concurrency_only is True
+    assert caps[0].x == "available"
+    assert caps[0].x_concurrency_only is False
     attach_call_continuity(result)
     assert result.call_continuity.pop_call_outage_seconds == 0
-    assert "x_fallback" in {i.classification for i in result.call_continuity.intervals}
+    assert "advisory" in {i.classification for i in result.call_continuity.intervals}
 
 
 @pytest.mark.parametrize(
@@ -127,13 +127,13 @@ def test_all_transports_blocked_is_existing_outage_even_when_pop_unavailable():
     assert result.call_continuity.pop_call_outage_seconds == 0
 
 
-def test_legacy_typed_concurrency_only_can_be_fallback():
+def test_legacy_typed_concurrency_only_is_usable_x():
     result = timeline(
         metadata={"transport_constraints": {"X": ["x_aft_cone"]}}, x="degraded"
     )
     result.segments[0].reasons = ["X-Ku Conflict"]
     attach_call_continuity(result)
-    assert "x_fallback" in {i.classification for i in result.call_continuity.intervals}
+    assert "advisory" in {i.classification for i in result.call_continuity.intervals}
 
 
 def test_legacy_combined_reason_retains_independent_block_with_typed_cone():
@@ -215,12 +215,13 @@ def test_known_x_physical_availability_survives_unrelated_safety_advice():
     assert capabilities_from_timeline(result)[0].x == "available"
 
 
-def test_emitted_legacy_concurrency_reason_requires_typed_evidence():
+def test_emitted_legacy_concurrency_reason_does_not_restrict_x():
     result = timeline(
         metadata={"transport_constraints": {"X": ["x_aft_cone"]}}, x="degraded"
     )
     result.segments[0].reasons = ["X-Ku Conflict az=180° el=40°"]
-    assert capabilities_from_timeline(result)[0].x_concurrency_only is True
+    assert capabilities_from_timeline(result)[0].x == "available"
+    assert capabilities_from_timeline(result)[0].x_concurrency_only is False
 
 
 def test_policy_retains_additional_raw_constraint_evidence():

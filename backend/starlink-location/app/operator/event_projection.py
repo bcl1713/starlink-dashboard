@@ -301,29 +301,20 @@ def derive_events(inputs, *, as_of, policy):
                 event_id=key,
                 kind="restriction",
                 title=(
-                    "X-Band Concurrency Restriction"
-                    if "x_concurrency_only" in causes
+                    "Customer Communications Interruption Expected"
+                    if transport is None and severity == "call_outage"
                     else (
-                        "Customer Communications Interruption Expected"
-                        if transport is None and severity == "call_outage"
-                        else (
-                            {"Ka": "KA", "X": "X-Band", "Starshield": "Starshield"}.get(
-                                transport, "Customer Communications"
-                            )
-                            + {
-                                "unavailable": " Service Interruption Expected",
-                                "degraded": " Service Degradation Expected",
-                                "call_outage": " Service Interruption Expected",
-                                "advisory": " Advisory",
-                                "routine": " Advisory",
-                            }[severity]
+                        {"Ka": "KA", "X": "X-Band", "Starshield": "Starshield"}.get(
+                            transport, "Customer Communications"
                         )
+                        + {
+                            "unavailable": " Service Interruption Expected",
+                            "degraded": " Service Degradation Expected",
+                            "call_outage": " Service Interruption Expected",
+                            "advisory": " Advisory",
+                            "routine": " Advisory",
+                        }[severity]
                     )
-                ),
-                advisory_type=(
-                    "concurrency_restriction"
-                    if "x_concurrency_only" in causes
-                    else None
                 ),
                 due_at=start,
                 end_at=end,

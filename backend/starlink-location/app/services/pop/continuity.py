@@ -41,7 +41,12 @@ def _classify(span, active, forecast_status):
     if span is None:
         return "unknown", ()
     alternatives = tuple(
-        name for name, value in (("Ka", span.ka), ("X", span.x)) if value == "available"
+        name
+        for name, value in (
+            ("Ka", span.ka),
+            ("X", "available" if span.x_concurrency_only else span.x),
+        )
+        if value == "available"
     )
     if span.existing_call_outage:
         return "existing_outage", alternatives
@@ -53,8 +58,6 @@ def _classify(span, active, forecast_status):
         return "ordinary", alternatives
     if alternatives:
         return "advisory", alternatives
-    if span.x_concurrency_only:
-        return "x_fallback", ("X",)
     if span.starshield == "available" and span.ka == span.x == "unavailable":
         return "planned_outage", ()
     return "unknown", ()

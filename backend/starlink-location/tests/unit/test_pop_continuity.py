@@ -82,9 +82,9 @@ def test_sole_starshield_counts_full_window(sole_starshield):
     [
         ({"ka": "available"}, "advisory"),
         ({"x": "available"}, "advisory"),
-        ({"x_concurrency_only": True}, "x_fallback"),
+        ({"x_concurrency_only": True}, "advisory"),
         ({"ka": "unknown", "x": "available"}, "advisory"),
-        ({"ka": "unknown", "x_concurrency_only": True}, "x_fallback"),
+        ({"ka": "unknown", "x_concurrency_only": True}, "advisory"),
     ],
 )
 def test_known_alternative_prevents_outage(sole_starshield, change, classification):

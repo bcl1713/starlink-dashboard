@@ -73,8 +73,7 @@ export function presentCallContinuity(
         'Planned communications outage — No secure-call transport.',
       existing_outage:
         'Existing communications outage — No secure-call transport.',
-      x_fallback:
-        'Planned X-Band fallback — coordinate before use; activation is not automatic.',
+      x_fallback: 'Transition advisory — alternative available: X.',
       advisory: `Transition advisory — alternative available: ${interval.usable_alternatives.join(', ')}.`,
       ordinary: 'No additional transition outage.',
       unknown:

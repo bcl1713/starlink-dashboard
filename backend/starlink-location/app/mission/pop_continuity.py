@@ -52,14 +52,12 @@ def _x_capability(segment):
         if interval is None:
             return "unknown", False
         physical = _state(interval["physical_x_state"])
-        operating = _state(interval["policy_x_state"])
         raw = set(interval["raw_constraints"]) | set(constraints or ())
         if physical == "unavailable" or raw - {"x_aft_cone"}:
             return "unavailable", False
-        if physical == "unknown" or operating == "unknown":
+        if physical == "unknown":
             return "unknown", False
-        concurrency = operating == "unavailable" and raw == {"x_aft_cone"}
-        return operating, concurrency
+        return physical, False
     reasons = tuple(metadata.get("source_reasons", segment.reasons))
     hard_reason = any(
         any(
@@ -95,7 +93,7 @@ def _x_capability(segment):
                 or reason.lower().startswith(("ka ", "ku ", "safety-of-flight"))
                 for reason in reasons
             )
-            return ("unavailable", True) if known_reasons else ("unknown", False)
+            return ("available", False) if known_reasons else ("unknown", False)
     if any(
         "conflict" in r.lower() and ("ku" in r.lower() or "starshield" in r.lower())
         for r in reasons

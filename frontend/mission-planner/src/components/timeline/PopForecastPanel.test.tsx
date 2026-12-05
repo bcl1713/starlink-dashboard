@@ -10,7 +10,7 @@ import { PopForecastPanel } from './PopForecastPanel';
 afterEach(cleanup);
 it.each([
   ['planned_outage', 'No secure-call transport', 600],
-  ['x_fallback', 'Planned X-Band fallback', 0],
+  ['x_fallback', 'alternative available: X', 0],
   ['advisory', 'alternative available: Ka', 0],
   ['unknown', 'Call continuity unresolved', 0],
 ] as const)(

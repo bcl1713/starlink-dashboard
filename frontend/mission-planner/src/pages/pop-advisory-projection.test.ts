@@ -135,7 +135,7 @@ it('presents backend full or remaining totals and planned fallback explicitly', 
     view.transitionDetails['route-one:crossing']
       .map((detail) => detail.message)
       .join(' ')
-  ).toContain('Planned X-Band fallback');
+  ).toContain('Transition advisory — alternative available: X.');
   const outage = projectPopAdvisories({
     pop_forecast: popForecast(),
     call_continuity: {

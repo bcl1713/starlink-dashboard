@@ -132,14 +132,14 @@ def test_failure_splits_interval_without_rewriting_past(monkeypatch):
     assert input_identity(inputs) != input_identity(original)
 
 
-def test_disabled_starshield_releases_concurrency_only_x(monkeypatch):
+def test_disabled_starshield_does_not_change_x_capability(monkeypatch):
     inputs, draft, context, *_ = prepared(monkeypatch, {"Ku": False})
     result = evaluate_context(inputs, draft, context)
     assert all(
         i.policy_x_state == "available" and i.policy_ku_state == "offline"
         for i in result.intervals
     )
-    assert any("x_aft_cone" in i.raw_constraints for i in result.intervals)
+    assert all("x_aft_cone" not in i.raw_constraints for i in result.intervals)
 
 
 @pytest.mark.parametrize("ka_available", [False, True])

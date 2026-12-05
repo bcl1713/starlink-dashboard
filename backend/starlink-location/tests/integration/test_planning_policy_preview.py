@@ -45,7 +45,7 @@ def canonical_preview(monkeypatch):
     original = mission.model_dump_json()
     baseline = prepare_mission_timeline(leg, manager).timeline
     active = [i for i in baseline.call_continuity.intervals if i.transition_ids]
-    assert active and all(i.classification == "x_fallback" for i in active)
+    assert active and all(i.classification == "advisory" for i in active)
     assert baseline.call_continuity.planned_communications_outage_seconds == 0
     monkeypatch.setattr(routes_v2, "load_mission_v2", lambda _: mission)
     app = FastAPI()

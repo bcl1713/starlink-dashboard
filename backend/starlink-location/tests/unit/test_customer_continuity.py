@@ -68,7 +68,7 @@ def captured_projection(
         ("unavailable", "unavailable", False, "planned_outage"),
         ("available", "unavailable", False, "advisory"),
         ("unavailable", "available", False, "advisory"),
-        ("unavailable", "unavailable", True, "x_fallback"),
+        ("unavailable", "unavailable", True, "advisory"),
         ("unknown", "unknown", False, "unknown"),
     ],
 )
@@ -87,9 +87,6 @@ def test_customer_consumes_shared_classification(ka, x, fallback, classification
             and r["remaining"] == "No secure-call transport"
             for r in rows
         )
-    elif classification == "x_fallback":
-        assert all(r["remaining"] == "Planned X-Band fallback" for r in rows)
-        assert all(r["impact"] == "Starshield Transition Window" for r in rows)
     elif classification == "unknown":
         assert all(
             r["posture"] == "Assessment incomplete"
@@ -226,7 +223,7 @@ def test_customer_consumes_real_policy_extractor_without_releasing_hard_blocks(h
     view = project_customer_leg(leg, projection, leg_number=1, leg_count=1)
     rows = [r for r in view.rows if r.pop_transition_ids]
     assert all(
-        r.call_classification == ("planned_outage" if hard else "x_fallback")
+        r.call_classification == ("planned_outage" if hard else "advisory")
         for r in rows
     )
     assert timeline.segments[0].model_dump_json() == original
