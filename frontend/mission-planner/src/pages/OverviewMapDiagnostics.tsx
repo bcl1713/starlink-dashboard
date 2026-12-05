@@ -99,17 +99,17 @@ export function OverviewMapDiagnostics() {
   ];
   if (selection.data?.state === 'warning')
     rows.push([
-      'Configured azimuth rule',
+      'X-band status',
       selection.error
         ? 'Last-known planned link warning'
         : 'Planned link warning',
     ]);
   else if (selectedId && !selection.error && selection.data?.state === 'normal')
-    rows.push(['Configured azimuth rule', 'No planned link warning']);
+    rows.push(['X-band status', 'No planned link warning']);
   return (
     <ConfigurationSection
       title="Overview map diagnostics"
-      description="Configured planning geometry, not measured connectivity. Retained coordinates may be last known; planned link warnings use the configured forbidden-azimuth rule."
+      description="Configured planning geometry, not measured connectivity. Retained coordinates may be last known; planned link warnings reflect independent X-band restrictions."
     >
       <dl className="divide-y">
         {rows.map(([label, value]) => (

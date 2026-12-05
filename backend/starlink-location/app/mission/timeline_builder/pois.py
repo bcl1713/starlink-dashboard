@@ -165,7 +165,7 @@ def construct_mission_pois(
                 + (
                     "; ".join(boundary.reasons)
                     if boundary.warning
-                    else "Starshield interference, elevation and AR warnings clear"
+                    else "Elevation and AR restrictions clear"
                 )
             ),
         )

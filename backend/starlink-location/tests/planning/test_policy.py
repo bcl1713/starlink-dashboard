@@ -246,7 +246,7 @@ def test_fallback_and_unknown_ar_units_are_disclosed(monkeypatch):
     assert any("cruise" in a for a in context.assumptions)
 
 
-def test_live_policy_releases_concurrency_with_disabled_ku(monkeypatch):
+def test_live_policy_ignores_retired_aft_cone_with_disabled_ku(monkeypatch):
     from app.services.active_x_link import _evaluate_link_state
     from tests.unit.test_active_x_handoff import _satellite, _telemetry
 
@@ -258,7 +258,7 @@ def test_live_policy_releases_concurrency_with_disabled_ku(monkeypatch):
     state, _, _, raw = _evaluate_link_state(
         telemetry, _satellite("SOUTH", 0), mission=mission
     )
-    assert raw is True
+    assert raw is False
     assert state == "normal"
 
 

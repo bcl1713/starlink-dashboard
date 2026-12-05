@@ -18,7 +18,7 @@ describe('map operational exceptions', () => {
       'No active route.'
     );
     expect(screen.getByRole('status').textContent).toContain(
-      'configured forbidden-azimuth rule'
+      'independent X-band restriction'
     );
     expect(screen.queryByRole('alert')).toBeNull();
   });

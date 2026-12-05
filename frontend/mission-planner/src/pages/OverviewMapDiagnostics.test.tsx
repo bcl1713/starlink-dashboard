@@ -54,6 +54,7 @@ describe('relocated map diagnostics', () => {
     expect(region.textContent).toContain('X-6');
     expect(region.textContent).toContain('azimuth 0.0°, elevation 90.0°');
     expect(region.textContent).toContain('Planned link warning');
+    expect(region.textContent).not.toContain('forbidden-azimuth');
     expect(region.textContent).toContain('No aircraft history');
     expect(region.textContent).toContain('GEP unavailable');
   });

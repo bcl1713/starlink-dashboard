@@ -216,7 +216,7 @@ def test_active_x_link_marks_green_outside_normal_forbidden_window(
     assert result["in_forbidden_window"] is False
 
 
-def test_active_x_link_marks_warning_inside_normal_forbidden_window(
+def test_active_x_link_stays_normal_inside_former_aft_cone(
     tmp_path, monkeypatch
 ):
     from app.mission import storage
@@ -245,9 +245,9 @@ def test_active_x_link_marks_warning_inside_normal_forbidden_window(
         poi_manager=StaticPOIManager([_satellite("X-1", 30.0)]),
     )
 
-    assert result["state"] == "warning"
-    assert result["color"] == "yellow"
-    assert result["in_forbidden_window"] is True
+    assert result["state"] == "normal"
+    assert result["color"] == "green"
+    assert result["in_forbidden_window"] is False
 
 
 def _availability_link(
@@ -335,22 +335,22 @@ def test_explicit_replay_time_keeps_captured_x_failure(monkeypatch):
     assert result["transport_active"] is False
 
 
-def test_live_ku_failure_releases_concurrency_with_stale_sensor_sample(monkeypatch):
+def test_live_ku_failure_does_not_change_x_state(monkeypatch):
     result = _availability_link(monkeypatch, transport="Ku")
-    assert result["in_forbidden_window"] is True
+    assert result["in_forbidden_window"] is False
     assert result["state"] == "normal"
 
 
-def test_live_ku_restore_applies_concurrency_before_next_sensor_sample(monkeypatch):
+def test_live_ku_restore_does_not_restrict_x(monkeypatch):
     result = _availability_link(monkeypatch, transport="Ku", restored=True)
-    assert result["state"] == "warning"
+    assert result["state"] == "normal"
 
 
-def test_explicit_ku_setting_supersedes_legacy_disabled_for_link_concurrency(
+def test_explicit_ku_setting_does_not_restrict_x(
     monkeypatch,
 ):
     result = _availability_link(monkeypatch, transport="Ku", legacy=False)
-    assert result["state"] == "warning"
+    assert result["state"] == "normal"
 
 
 def test_explicit_replay_time_preserves_ku_concurrency_state(monkeypatch):
@@ -465,13 +465,13 @@ def _same_leg_parents(
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-def test_same_leg_parent_owns_ku_concurrency(tmp_path, enabled):
+def test_same_leg_parent_ku_state_does_not_restrict_x(tmp_path, enabled):
     routes, pois, _, _ = _same_leg_parents(
         tmp_path, {"Ku": enabled}, {"Ku": not enabled}, policy="prefer_starshield_v1"
     )
     result = build_active_x_link(StaticCoordinator(_telemetry(0, 0, 270)), routes, pois)
-    assert result["in_forbidden_window"] is True
-    assert result["state"] == ("warning" if enabled else "normal")
+    assert result["in_forbidden_window"] is False
+    assert result["state"] == "normal"
 
 
 @pytest.mark.parametrize("failure_in_active", [True, False])

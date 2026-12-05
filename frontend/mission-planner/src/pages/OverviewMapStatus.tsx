@@ -14,7 +14,7 @@ export function OverviewMapStatus({
             {message.includes('link warning') && (
               <span className="overview-visually-hidden">
                 {' '}
-                · existing configured forbidden-azimuth rule
+                · independent X-band restriction
               </span>
             )}
           </p>

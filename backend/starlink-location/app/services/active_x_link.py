@@ -12,7 +12,6 @@ from app.mission.models import MissionLeg
 from app.models.poi import POI
 from app.models.route import ParsedRoute
 from app.models.telemetry import TelemetryData
-from app.satellites.geometry import is_in_azimuth_range
 from app.satellites.rules import RuleEngine
 from app.services.active_x_handoff import (
     ActiveXContext,
@@ -61,8 +60,7 @@ def build_active_x_link(
     manual selection. X transitions
     are ordered by their projected progress along the active route, matching the
     mission timeline's route-projection semantics for live route-following use.
-    The visual state is derived from the existing normal X-band forbidden
-    relative-azimuth rule window (135°–225°).
+    The visual state reflects independent X capability, not aft azimuth.
     """
     route = route_manager.get_active_route() if route_manager else None
     parent_mission, active_leg = _find_active_mission_leg(route)
@@ -319,19 +317,15 @@ def _evaluate_link_state(
         heading_deg=aircraft.heading,
         is_aar_mode=False,
     )
-    in_forbidden = is_in_azimuth_range(
-        relative_azimuth,
-        rule_engine.config.normal_azimuth_min,
-        rule_engine.config.normal_azimuth_max,
-    )
-    warning = in_forbidden
+    in_forbidden = False  # Compatibility field for older API consumers.
+    warning = bool(_debug.get("elevation_below_min"))
     if mission and mission.transports.planning_policy:
         from datetime import timedelta
 
         from app.mission.planning.evaluate import operating_x_state
 
-        raw = ["x_aft_cone"] if in_forbidden else []
-        physical = "degraded" if _debug.get("elevation_below_min") else "available"
+        raw = []
+        physical = "degraded" if warning else "available"
         enabled = mission.transports.starshield_enabled is not False
         if availability is not None:
             from app.mission.models import Transport

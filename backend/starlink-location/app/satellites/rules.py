@@ -134,15 +134,12 @@ class RuleEngine:
             debug_metadata["violation_reason"] = "elevation"
             return True, relative_azimuth, debug_metadata
 
-        # Check azimuth constraint
-        if is_aar_mode:
-            min_az = self.config.aar_azimuth_min
-            max_az = self.config.aar_azimuth_max
-        else:
-            min_az = self.config.normal_azimuth_min
-            max_az = self.config.normal_azimuth_max
-
-        is_in_forbidden = is_in_azimuth_range(relative_azimuth, min_az, max_az)
+        # Only the independently restricted AR forward sector remains.
+        is_in_forbidden = is_aar_mode and is_in_azimuth_range(
+            relative_azimuth,
+            self.config.aar_azimuth_min,
+            self.config.aar_azimuth_max,
+        )
         if is_in_forbidden:
             debug_metadata["violation_reason"] = "azimuth"
         return is_in_forbidden, relative_azimuth, debug_metadata

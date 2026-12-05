@@ -389,7 +389,7 @@ class TestRuleEngine:
             is_aar_mode=False,
         )
 
-        assert is_violation is True  # 180° relative falls in aft cone
+        assert is_violation is False  # The retired aft cone does not restrict X.
         assert relative == pytest.approx(180.0)
         assert pytest.approx(200.0, rel=1e-3) == debug["absolute_azimuth_degrees"]
 
@@ -543,7 +543,7 @@ class TestRuleEngine:
             is_aar_mode=is_aar_mode,
         )
 
-        assert violation is True
+        assert violation is is_aar_mode
         assert relative == azimuth
         assert debug["elevation_below_min"] is False
-        assert debug["violation_reason"] == "azimuth"
+        assert debug.get("violation_reason") == ("azimuth" if is_aar_mode else None)

@@ -206,13 +206,6 @@ def apply_x_azimuth_events(
             heading_deg=sample.heading,
             is_aar_mode=False,
         )
-        # Interference matches the map link's azimuth-only warning. Combine it
-        # with elevation and AR to avoid a turn-on cue while another warning holds.
-        interference_warning = is_in_azimuth_range(
-            relative_azimuth,
-            rule_engine.config.normal_azimuth_min,
-            rule_engine.config.normal_azimuth_max,
-        )
         forward_violation = in_aar_window and is_in_azimuth_range(
             relative_azimuth,
             rule_engine.config.aar_azimuth_min,
@@ -223,8 +216,6 @@ def apply_x_azimuth_events(
         is_elevation_blocked = violation_reason == "elevation"
         warning_reasons: list[str] = []
         warning_reasons.extend(active_manual_ar.values())
-        if interference_warning:
-            warning_reasons.append("Starlink interference")
         if is_elevation_blocked:
             warning_reasons.append(
                 f"Elevation below {rule_engine.config.elevation_min_degrees:g}°"
@@ -260,15 +251,6 @@ def apply_x_azimuth_events(
         )
 
         constraints: dict[XConstraint, str] = {}
-        if interference_warning:
-            constraints[XConstraint.AFT_CONE] = _format_azimuth_reason(
-                current_satellite,
-                False,
-                True,
-                relative_azimuth,
-                False,
-                debug_metadata=debug,
-            )
         if is_elevation_blocked:
             constraints[XConstraint.ELEVATION] = _format_elevation_reason(
                 current_satellite,
