@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace as NS
 
 import pytest
+
 from app.models.route import ParsedRoute, RouteMetadata, RoutePoint, RouteWaypoint
 
 
