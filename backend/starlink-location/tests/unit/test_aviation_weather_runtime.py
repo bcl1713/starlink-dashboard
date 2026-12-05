@@ -4,13 +4,13 @@ import asyncio
 import json
 
 import httpx
-from fastapi import FastAPI
-
 from app.api import aviation_weather
 from app.models.aviation_weather import AviationCatalog
 from app.services.aviation_weather.runtime import AviationWeatherService
 from app.services.aviation_weather.settings import AviationSettingsStore
 from app.services.overview_weather.protocol import WeatherUnavailable
+from fastapi import FastAPI
+
 from tests.fixtures.weather_streams import WeatherStreams, http_response
 from tests.unit.test_overview_weather_service import NOW, metadata, service_for
 
@@ -342,6 +342,76 @@ async def test_station_byte_cap_preserves_geographic_regions(tmp_path):
     assert data["feed_completeness"] == "partial"
     assert data["omitted_features"] == 90 - len(data["features"])
     assert {f["geometry"]["coordinates"][0] for f in data["features"]} == {-100, 0, 100}
+    await service.aclose()
+
+
+async def test_station_byte_cap_retains_active_airfield_reports(tmp_path):
+    service, store, _source, _now = runtime(tmp_path)
+    endpoints = [(-119.123, 34.124), (-76.8654, 38.8215)]
+    service.airfield_provider = lambda: endpoints
+
+    async def decode(layer, body, instant):
+        collection = snapshot(layer, instant)
+        features = []
+        for prefix, coordinate, endpoint in [
+            ("N", [-119.9, 34.1], endpoints[0]),
+            ("A", [-79.5, 38.8], endpoints[1]),
+        ]:
+            for number in range(70):
+                feature = json.loads(json.dumps(collection["features"][0]))
+                feature["id"] = f"{prefix}{number:02d}"
+                feature["geometry"]["coordinates"] = coordinate
+                feature["properties"]["raw_text"] = "x" * 20000
+                features.append(feature)
+            feature = json.loads(json.dumps(collection["features"][0]))
+            feature["id"] = "KNTD" if prefix == "N" else "KADW"
+            feature["geometry"]["coordinates"] = list(endpoint)
+            feature["properties"]["raw_text"] = "x" * 20000
+            features.append(feature)
+        collection["features"] = features
+        return collection
+
+    service.normalize = decode
+    await service.settings_changed(
+        store.update({"departure_weather": True, "arrival_weather": True})
+    )
+    entry = (await service.products())[0]
+    body = service.payload(entry.instance_id, "metar.json")
+    data = json.loads(body)
+    assert len(body) <= 1024**2
+    assert {"KNTD", "KADW"}.issubset({f["id"] for f in data["features"]})
+    assert data["omitted_features"] == 142 - len(data["features"])
+    await service.aclose()
+
+
+async def test_airfield_change_refreshes_both_station_products(tmp_path):
+    service, store, source, _now = runtime(tmp_path)
+    endpoints = [[-119.123, 34.124], [-76.8654, 38.8215]]
+    service.airfield_provider = lambda: tuple(endpoints)
+    await service.settings_changed(
+        store.update({"departure_weather": True, "arrival_weather": True})
+    )
+
+    await service.products()
+    assert source.calls.count("metar") == source.calls.count("taf") == 1
+    await service.products()
+    assert source.calls.count("metar") == source.calls.count("taf") == 1
+
+    endpoints[0] = [-73.78, 40.64]
+    await service.products()
+    assert source.calls.count("metar") == source.calls.count("taf") == 2
+    await service.aclose()
+
+
+async def test_route_lookup_failure_keeps_weather_catalog_available(tmp_path):
+    service, store, _source, _now = runtime(tmp_path)
+
+    def unavailable_route():
+        raise ValueError("route was replaced during selection")
+
+    service.airfield_provider = unavailable_route
+    await service.settings_changed(store.update({"departure_weather": True}))
+    assert (await service.products())[0].state == "ready"
     await service.aclose()
 
 

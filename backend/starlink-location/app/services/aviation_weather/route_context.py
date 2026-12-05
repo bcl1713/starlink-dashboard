@@ -74,3 +74,18 @@ def select_route_context(route_manager, simulation_service) -> RouteContext | No
             if w.occurrence_id is not None and w.point_sequence is not None
         },
     )
+
+
+def airfield_points(context: RouteContext | None):
+    """Return the same named endpoints, then line endpoints, used by Overview."""
+    if context is None or context.route is None or not context.route.points:
+        return None, None
+    route = context.route
+    departure = next((w for w in route.waypoints if w.role == "departure"), None)
+    arrival = next((w for w in route.waypoints if w.role == "arrival"), None)
+    departure = departure or route.points[0]
+    arrival = arrival or route.points[-1]
+    return (
+        (departure.longitude, departure.latitude),
+        (arrival.longitude, arrival.latitude),
+    )
