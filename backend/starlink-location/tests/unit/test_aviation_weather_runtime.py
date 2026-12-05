@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import threading
 
 import httpx
 from app.api import aviation_weather
@@ -412,6 +413,39 @@ async def test_route_lookup_failure_keeps_weather_catalog_available(tmp_path):
     service.airfield_provider = unavailable_route
     await service.settings_changed(store.update({"departure_weather": True}))
     assert (await service.products())[0].state == "ready"
+    await service.aclose()
+
+
+async def test_older_route_lookup_cannot_replace_newer_airfields(tmp_path):
+    service, store, source, _now = runtime(tmp_path)
+    entered = threading.Event()
+    release = threading.Event()
+    calls = 0
+    old = ((-119.123, 34.124), (-76.8654, 38.8215))
+    new = ((-73.78, 40.64), (-118.4, 33.9))
+
+    def airfields():
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            entered.set()
+            assert release.wait(5)
+            return old
+        return new
+
+    service.airfield_provider = airfields
+    await service.settings_changed(
+        store.update({"departure_weather": True, "arrival_weather": True})
+    )
+    first = asyncio.create_task(service.products())
+    try:
+        await asyncio.wait_for(asyncio.to_thread(entered.wait), 5)
+        await service.products()
+    finally:
+        release.set()
+    await first
+    assert service._selected_airfields == new
+    assert source.calls.count("metar") == source.calls.count("taf") == 1
     await service.aclose()
 
 

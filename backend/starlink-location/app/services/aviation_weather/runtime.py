@@ -61,6 +61,7 @@ class AviationWeatherService:
         self.normalize = normalize or normalize_in_worker
         self.airfield_provider = airfield_provider
         self._selected_airfields = ()
+        self._airfield_lookup_generation = 0
         self._settings = None
         self._tasks: dict[str, Lease] = {}
         self._retiring: set[asyncio.Task] = set()
@@ -404,6 +405,8 @@ class AviationWeatherService:
         await self.settings_changed(self.store.get())
         if self._closed:
             raise WeatherUnavailable()
+        self._airfield_lookup_generation += 1
+        lookup_generation = self._airfield_lookup_generation
         endpoints = ()
         if self.airfield_provider is not None and (
             self._settings.departure_weather or self._settings.arrival_weather
@@ -423,7 +426,10 @@ class AviationWeatherService:
                 )
             except Exception:  # noqa: BLE001 - optional route cannot block weather
                 endpoints = self._selected_airfields
-        if endpoints != self._selected_airfields:
+        if (
+            lookup_generation == self._airfield_lookup_generation
+            and endpoints != self._selected_airfields
+        ):
             self._selected_airfields = endpoints
             self._next.pop("metar", None)
             self._next.pop("taf", None)

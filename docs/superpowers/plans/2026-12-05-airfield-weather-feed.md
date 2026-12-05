@@ -1,10 +1,16 @@
 # Airfield Weather Feed Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans
+> to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for
+> tracking.
 
-**Goal:** Retain available METAR and TAF reports at active route endpoints within the existing station payload budget.
+**Goal:** Retain available METAR and TAF reports at active route endpoints
+within the existing station payload budget.
 
-**Architecture:** A pure bounded-selection function prioritizes nearby endpoint stations, then fills the remaining byte budget using the existing geographic spread. The weather service receives the selected route endpoints and refreshes station products when they change.
+**Architecture:** A pure bounded-selection function prioritizes nearby endpoint
+stations, then fills the remaining byte budget using the existing geographic
+spread. The weather service receives the selected route endpoints and refreshes
+station products when they change.
 
 **Tech Stack:** Python, pytest, FastAPI.
 
@@ -13,7 +19,8 @@
 ## Global Constraints
 
 - Preserve the 1 MiB immutable product limit and honest partial coverage counts.
-- Use Overview's ordinary or simulation route selection and 10 km endpoint radius.
+- Use Overview's ordinary or simulation route selection and 10 km endpoint
+  radius.
 - Do not treat missing reports as clear weather.
 
 ## Review Focus
@@ -33,12 +40,19 @@
 ## Task 2: Feed active route endpoints into the runtime
 
 - [x] Add a failing test that route changes refresh retained station reports.
-- [x] Pass the selected route's named endpoints, or route line endpoints, from startup into the weather service.
+- [x] Pass the selected route's named endpoints, or route line endpoints, from
+      startup into the weather service.
 - [x] Run the 352-test aviation weather and route advisory group plus lint.
-- [ ] Commit the fix. The repository-wide 4,874-test run exceeded its 10-minute limit in unrelated integration tests; rely on exact-head CI for its full result.
+- [x] Commit the initial fix. The repository-wide 4,874-test run exceeded its
+      10-minute limit in unrelated integration tests; rely on exact-head CI for
+      its full result.
 
 ## Task 3: Review and integrate
 
-- [ ] Review the branch diff and verification evidence.
-- [ ] Push the feature branch, open a PR against dev, satisfy required checks, and merge.
-- [ ] Remove the merged worktree, local and remote feature branches, and task-owned temporary resources.
+- [x] Review the branch diff and verification evidence. A reviewer found an
+      out-of-order route lookup race; a failing concurrency test and ordering
+      guard addressed it.
+- [ ] Push the feature branch, open a PR against dev, satisfy required checks,
+      and merge.
+- [ ] Remove the merged worktree, local and remote feature branches, and
+      task-owned temporary resources.
