@@ -83,13 +83,14 @@ def scenario(monkeypatch, seconds=60, **draft_changes):
     return inputs, draft, grid(inputs, draft), evaluate, manager, pois, leg
 
 
-def test_ku_preference_counts_conflict_shutdown(monkeypatch):
+def test_aft_azimuth_does_not_block_x_with_starshield(monkeypatch):
     inputs, draft, context, evaluate, *_ = scenario(monkeypatch)
     result = evaluate(inputs, draft, context)
-    assert result.outage_seconds == 60
+    assert result.outage_seconds == 0
     assert result.intervals[0].physical_x_state == "available"
-    assert result.intervals[0].policy_x_state == "offline"
-    assert "x_aft_cone" in result.intervals[0].raw_constraints
+    assert result.intervals[0].policy_x_state == "available"
+    assert "x_aft_cone" not in result.intervals[0].raw_constraints
+    assert result.backup_gaps == []
     assert result.intervals[0].policy_ku_state == "available"
 
 
@@ -97,7 +98,7 @@ def test_ku_preference_counts_conflict_shutdown(monkeypatch):
     "enabled,overrides",
     [(False, []), (True, [{"id": "ku", "start_time": START, "duration_seconds": 60}])],
 )
-def test_ku_outage_or_disabled_releases_only_concurrency_constraint(
+def test_ku_outage_or_disabled_does_not_change_x_capability(
     monkeypatch, enabled, overrides
 ):
     inputs, draft, context, evaluate, *_ = scenario(
@@ -108,7 +109,7 @@ def test_ku_outage_or_disabled_releases_only_concurrency_constraint(
     assert result.intervals[0].physical_x_state == "available"
     assert result.intervals[0].policy_x_state == "available"
     assert result.intervals[0].policy_ku_state == "offline"
-    assert "x_aft_cone" in result.intervals[0].raw_constraints
+    assert "x_aft_cone" not in result.intervals[0].raw_constraints
 
 
 def test_safety_advice_adds_no_outage(monkeypatch):
@@ -190,7 +191,7 @@ def test_ku_release_does_not_release_elevation(monkeypatch):
     )
     result = evaluate(inputs, draft, context)
     assert result.outage_seconds == 60
-    assert result.intervals[0].raw_constraints == ["x_aft_cone", "x_elevation"]
+    assert result.intervals[0].raw_constraints == ["x_elevation"]
     assert result.intervals[0].physical_x_state == "degraded"
 
 
@@ -293,7 +294,7 @@ def test_backup_gaps_count_ka_as_a_remaining_transport(monkeypatch):
     monkeypatch.setattr(timeline_service, "_COVERAGE_SAMPLER", coverage)
     inputs, draft, context, evaluate, *_ = scenario(monkeypatch)
     result = evaluate(inputs, draft, context)
-    assert result.outage_seconds == 60
+    assert result.outage_seconds == 0
     assert result.backup_gaps == []  # Ka and preferred Ku remain usable.
     inputs, draft, context, evaluate, *_ = scenario(
         monkeypatch,

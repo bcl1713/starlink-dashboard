@@ -111,6 +111,15 @@ def test_full_buffer_erases_short_benefit_and_no_initial_uses_best_constant(
     )
 
 
+def test_optimizer_does_not_swap_to_avoid_aft_cone(monkeypatch):
+    inputs, draft = configured(monkeypatch, seconds=180, buffer=0.25)
+    inputs, context = context_for(inputs, draft)
+    result = optimizer()(inputs, draft, context)
+    assert result.baseline_evaluation.outage_seconds == 0
+    assert result.candidate_evaluation.outage_seconds == 0
+    assert result.proposed_draft.swaps == []
+
+
 def test_unconfirmed_or_ineligible_and_infeasible_lock_do_not_mutate(monkeypatch):
     optimize = optimizer()
     inputs, draft = configured(monkeypatch)
@@ -159,8 +168,8 @@ def test_generated_buffer_can_overlap_locked_union_and_win(monkeypatch):
         schedule_key(inputs, result.proposed_draft),
     )
     assert score == min(expected)
-    assert result.candidate_evaluation.outage_seconds == 75
-    assert len(result.proposed_draft.swaps) == 2
+    assert result.candidate_evaluation.outage_seconds == 60
+    assert len(result.proposed_draft.swaps) == 1
     assert result.proposed_draft.swaps[0] == locked
 
 
@@ -277,11 +286,11 @@ def test_alternating_real_geometry_requires_complete_pre_swap_buffer_cost(
     )
     assert score == min(scores)
     if enabled and not locked:
-        assert result.candidate_evaluation.swap_count == 2
-        assert result.candidate_evaluation.outage_seconds == 12
+        assert result.candidate_evaluation.swap_count == 0
+        assert result.candidate_evaluation.outage_seconds == 0
 
 
-def test_unchanged_manual_incumbent_can_beat_generated_domain(monkeypatch):
+def test_generated_schedule_drops_unnecessary_manual_swaps(monkeypatch):
     inputs, draft = configured(monkeypatch, seconds=180, buffer=0.5)
     draft.locks = [
         PlanningLock(id="initial", kind="initial", target_satellite_id="SOUTH")
@@ -294,12 +303,11 @@ def test_unchanged_manual_incumbent_can_beat_generated_domain(monkeypatch):
         canonical_evaluation(inputs, c, context).outage_seconds
         for c in exhaustive_schedules(inputs, draft, context)
     )
-    assert generated_cost > current.outage_seconds
+    assert generated_cost == 0
     result = optimizer()(inputs, draft, context)
-    assert result.candidate_evaluation.outage_seconds == current.outage_seconds
-    assert result.retained_current_draft
-    assert result.baseline_kind == "current"
-    assert result.proposed_draft.swaps == draft.swaps
+    assert result.candidate_evaluation.outage_seconds == 0
+    assert not result.retained_current_draft
+    assert result.proposed_draft.swaps == []
     assert result.proposed_draft.locks == draft.locks
     assert optimizer()(inputs, draft, context).proposed_draft == result.proposed_draft
 

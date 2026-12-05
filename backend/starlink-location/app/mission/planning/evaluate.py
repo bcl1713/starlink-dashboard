@@ -35,9 +35,8 @@ def active(spans, time):
 
 
 def operating_x_state(raw_constraints, physical_state, ku_usable):
-    """Concurrency alone releases when Ku cannot operate; hard blocks remain."""
-    shutdown = "x_aft_cone" in raw_constraints and ku_usable
-    return ("offline" if shutdown else physical_state), shutdown
+    """Keep the legacy call signature; Starshield does not restrict X."""
+    return physical_state, False
 
 
 def evaluate_context(
@@ -74,10 +73,6 @@ def evaluate_context(
             if sample.heading is None:
                 raise ValueError("Route heading is unavailable for shared X geometry")
             relative = (azimuth - sample.heading) % 360
-            if is_in_azimuth_range(
-                relative, config.normal_azimuth_min, config.normal_azimuth_max
-            ):
-                raw.append("x_aft_cone")
             if elevation < config.elevation_min_degrees:
                 raw.append("x_elevation")
                 physical.append("x_elevation")
@@ -118,8 +113,6 @@ def evaluate_context(
         effective_x, shutdown = operating_x_state(
             raw, physical_x, effective_ku == "available"
         )
-        if shutdown:
-            policy.append("prefer_starshield:x_aft_cone")
         if not ku_eligible or (
             inputs.availability is None and not inputs.starshield_enabled
         ):
@@ -218,8 +211,6 @@ def timeline_segments(evaluation, mission_id):
             )
         )
         reasons = [*i.physical_reasons, *i.policy_reasons, *i.safety_reasons]
-        if "x_aft_cone" in i.raw_constraints:
-            reasons.append("X-Ku Conflict")
         result.append(
             TimelineSegment(
                 id=f"{mission_id}-planning-{index}",
