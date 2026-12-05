@@ -7,7 +7,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from app.models.route import ParsedRoute, RouteMetadata, RoutePoint
+from app.models.route import ParsedRoute, RouteMetadata, RoutePoint, RouteWaypoint
 
 
 def module():
@@ -156,6 +156,21 @@ def test_only_current_selected_replay_artifacts_are_used(state):
 
 def test_no_route_returns_none():
     assert module().select_route_context(manager(None), None) is None
+
+
+def test_airfield_points_match_overview_named_waypoints_and_fallback():
+    value = route()
+    assert module().airfield_points(
+        module().select_route_context(manager(value), None)
+    ) == ((0.0, 0.0), (10.0, 20.0))
+    value.waypoints = [
+        RouteWaypoint(order=0, role="arrival", longitude=11, latitude=21),
+        RouteWaypoint(order=1, role="departure", longitude=1, latitude=2),
+    ]
+    assert module().airfield_points(
+        module().select_route_context(manager(value), None)
+    ) == ((1.0, 2.0), (11.0, 21.0))
+    assert module().airfield_points(None) == (None, None)
 
 
 def test_copy_is_locked_but_hashing_allows_concurrent_route_edit(monkeypatch):

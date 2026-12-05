@@ -59,7 +59,10 @@ from app.satellites import routes as satellite_routes
 from app.services.adsb_fi import AdsbFiProvider
 from app.services.aviation_weather.gfs.bridge import GfsBridge
 from app.services.aviation_weather.live_encounters import capture_flight_encounters
-from app.services.aviation_weather.route_context import select_route_context
+from app.services.aviation_weather.route_context import (
+    airfield_points,
+    select_route_context,
+)
 from app.services.aviation_weather.route_runtime import RouteSigmetService
 from app.services.aviation_weather.route_state import NoticeStore
 from app.services.aviation_weather.runtime import AviationWeatherService
@@ -240,13 +243,26 @@ def initialize_overview_weather_runtime() -> None:
 
 def initialize_aviation_weather_runtime() -> None:
     """Optional construction creates no provider work or normalization worker."""
+
+    def selected_route():
+        route_manager = getattr(app.state, "route_manager", None)
+        return (
+            select_route_context(
+                route_manager, getattr(app.state, "simulation_run_service", None)
+            )
+            if route_manager is not None
+            else None
+        )
+
     try:
         store = AviationSettingsStore(
             OVERVIEW_WEATHER_SETTINGS_PATH.parent / "aviation-weather.json"
         )
         app.state.aviation_weather_settings_store = store
         app.state.aviation_weather_service = AviationWeatherService(
-            store, AwcTransport()
+            store,
+            AwcTransport(),
+            airfield_provider=lambda: airfield_points(selected_route()),
         )
     except Exception:  # noqa: BLE001 - optional weather cannot block core startup
         logger.warning_json(
@@ -257,14 +273,7 @@ def initialize_aviation_weather_runtime() -> None:
         app.state.route_sigmet_service = RouteSigmetService(
             app.state.aviation_weather_service,
             NoticeStore(store.path.parent / "route-sigmet-notices.json"),
-            lambda: (
-                select_route_context(
-                    getattr(app.state, "route_manager", None),
-                    getattr(app.state, "simulation_run_service", None),
-                )
-                if getattr(app.state, "route_manager", None) is not None
-                else None
-            ),
+            selected_route,
             encounter_provider=lambda context: capture_flight_encounters(
                 context, app.state
             ),

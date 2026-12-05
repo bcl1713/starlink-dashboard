@@ -63,7 +63,7 @@ class FixtureAwcTransport:
 
 
 class FixtureAviationService(AviationWeatherService):
-    def __init__(self, store, transport):
+    def __init__(self, store, transport, *, airfield_provider=None):
         # Fixture UTC is shared by acquisition and RouteSigmetService (which
         # reads weather.utc_ms); it is independent of simulation replay time.
         # Advance only refresh scheduling to exercise feed changes promptly.
@@ -72,7 +72,11 @@ class FixtureAviationService(AviationWeatherService):
             return time.monotonic() + control.get("aviation_generation", 0) * 600
 
         super().__init__(
-            store, transport, utc_ms=module.fixture_utc_ms, monotonic=scheduling_clock
+            store,
+            transport,
+            utc_ms=module.fixture_utc_ms,
+            monotonic=scheduling_clock,
+            airfield_provider=airfield_provider,
         )
 
 

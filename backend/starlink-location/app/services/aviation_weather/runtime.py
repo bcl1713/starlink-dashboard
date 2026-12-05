@@ -14,6 +14,7 @@ from .catalog import identity
 from .decode import await_owned, normalize_in_worker
 from .relations import cancellation_matches
 from .settings import layer_enabled
+from .station_subset import bounded_station_collection
 
 LAYERS = {
     "metar": ("metar-speci", "station-v1", "observation", 300),
@@ -45,12 +46,22 @@ class Lease:
 
 class AviationWeatherService:
     def __init__(
-        self, store, transport, *, utc_ms=None, monotonic=None, normalize=None
+        self,
+        store,
+        transport,
+        *,
+        utc_ms=None,
+        monotonic=None,
+        normalize=None,
+        airfield_provider=None,
     ):
         self.store, self.transport = store, transport
         self.utc_ms = utc_ms or (lambda: int(time.time() * 1000))
         self.monotonic = monotonic or time.monotonic
         self.normalize = normalize or normalize_in_worker
+        self.airfield_provider = airfield_provider
+        self._selected_airfields = ()
+        self._airfield_lookup_generation = 0
         self._settings = None
         self._tasks: dict[str, Lease] = {}
         self._retiring: set[asyncio.Task] = set()
@@ -187,50 +198,10 @@ class AviationWeatherService:
             # Retain bounded station subsets while explicitly reporting omissions.
             # Advisories are never silently dropped to meet a byte budget.
             if layer in {"metar", "taf"} and len(body) > 1024**2:
-                original = len(features)
-                buckets = {}
-                for feature in features:
-                    lon, lat = feature["geometry"]["coordinates"]
-                    cell = (int((lat + 90) // 10), int((lon + 180) // 10))
-                    buckets.setdefault(cell, []).append(feature)
-                ordered = [buckets[key] for key in sorted(buckets)]
-                features = [
-                    item
-                    for rank in range(max(map(len, ordered), default=0))
-                    for bucket in ordered
-                    if rank < len(bucket)
-                    for item in [bucket[rank]]
-                ]
-                low, high = 0, original
-                while low < high:
-                    middle = (low + high + 1) // 2
-                    trial = {
-                        **collection,
-                        "features": features[:middle],
-                        "feed_completeness": "partial",
-                        "omitted_features": collection.get("omitted_features", 0)
-                        + original
-                        - middle,
-                    }
-                    encoded = json.dumps(
-                        trial, sort_keys=True, separators=(",", ":"), allow_nan=False
-                    ).encode()
-                    if len(encoded) <= 1024**2:
-                        low = middle
-                    else:
-                        high = middle - 1
-                collection = {
-                    **collection,
-                    "features": features[:low],
-                    "feed_completeness": "partial",
-                    "omitted_features": collection.get("omitted_features", 0)
-                    + original
-                    - low,
-                }
+                collection, body = bounded_station_collection(
+                    collection, self._selected_airfields
+                )
                 features = collection["features"]
-                body = json.dumps(
-                    collection, sort_keys=True, separators=(",", ":"), allow_nan=False
-                ).encode()
             if not body or len(body) > 1024**2:
                 raise WeatherUnavailable()
             valid_expiries = [
@@ -434,6 +405,34 @@ class AviationWeatherService:
         await self.settings_changed(self.store.get())
         if self._closed:
             raise WeatherUnavailable()
+        self._airfield_lookup_generation += 1
+        lookup_generation = self._airfield_lookup_generation
+        endpoints = ()
+        if self.airfield_provider is not None and (
+            self._settings.departure_weather or self._settings.arrival_weather
+        ):
+            try:
+                supplied = await asyncio.to_thread(self.airfield_provider)
+                endpoints = tuple(
+                    tuple(point)
+                    for enabled, point in zip(
+                        (
+                            self._settings.departure_weather,
+                            self._settings.arrival_weather,
+                        ),
+                        supplied,
+                    )
+                    if enabled and point is not None
+                )
+            except Exception:  # noqa: BLE001 - optional route cannot block weather
+                endpoints = self._selected_airfields
+        if (
+            lookup_generation == self._airfield_lookup_generation
+            and endpoints != self._selected_airfields
+        ):
+            self._selected_airfields = endpoints
+            self._next.pop("metar", None)
+            self._next.pop("taf", None)
         await asyncio.gather(*(self._acquire(layer) for layer in LAYERS))
         self._prune()
         now = self.utc_ms()
