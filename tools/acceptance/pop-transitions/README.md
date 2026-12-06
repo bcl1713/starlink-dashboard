@@ -15,6 +15,9 @@ exact Git archive. Revision labels and content image IDs are checked before a
 private Compose project starts. Its volumes, image tags, loopback listener,
 commands and process groups are journaled before launch. Exit and signal cleanup
 remove owned runtime resources and retain the cleanup receipt, logs and hashes.
+This PoP fixture disables the unprovisioned Operator archive through its private
+Compose environment. The shared briefing stack retains its default Operator
+setting; the fixture exercises customer planning and delivered PDFs.
 
 Supported mission/KML APIs seed crossing, no-crossing, anti-meridian,
 overlapping SOF/outage and continuation controls. A real 1920x1080 CDP browser

@@ -54,6 +54,7 @@ def build_candidate(owner, candidate):
         BRIEFING_FRONTEND_IMAGE=f"briefing-pop-frontend:{candidate[:12]}-{run_id}",
         BRIEFING_PORT=str(free_loopback_port()),
         BRIEFING_ENABLED="true",
+        BRIEFING_OPERATOR_ENABLED="false",
         BRIEFING_SOURCE_ROOT=str(context),
     )
     owner.ownership["temporaryPaths"] += [str(context), str(archive)]

@@ -206,10 +206,10 @@ test('planner and Overview retain source windows and position drives synthetic I
         ).toHaveCount(0);
         await expect(
           page.getByRole('list', { name: 'Map POIs', includeHidden: true })
-        ).toContainText('Starshield transition entry');
+        ).toContainText('Starshield Transition Window Begins');
         await expect(
           page.getByRole('list', { name: 'Map POIs', includeHidden: true })
-        ).toContainText('Starshield transition exit');
+        ).toContainText('Starshield Transition Window Ends');
         await page.screenshot({
           path: root + '/overview-upcoming-1920x1080.png',
         });
