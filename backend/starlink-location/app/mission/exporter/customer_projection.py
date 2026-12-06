@@ -458,7 +458,10 @@ def _cached_spans(
                     "x_azimuth_violation",
                     {"line_of_sight_blocked": True},
                 )
-            elif reason.startswith("X-Ku Conflict"):
+            elif (
+                reason.startswith("X-Ku Conflict")
+                or reason == "prefer_starshield:x_aft_cone"
+            ):
                 continue
             elif reason.startswith(("X-AAR Conflict", "X azimuth conflict")):
                 transport, kind = Transport.X, "x_azimuth_violation"
@@ -486,18 +489,23 @@ def _cached_spans(
                 )
                 spans.append(_Span(source.start_time, source.end_time, evidence))
         constraints_by_transport = source.metadata.get("transport_constraints") or {}
-        x_constraints = (
+        planning_interval = source.metadata.get("planning_interval") or {}
+        x_constraints = set(
             constraints_by_transport.get("X", [])
             if isinstance(constraints_by_transport, dict)
             else []
-        )
+        ) | set(planning_interval.get("raw_constraints") or [])
         if (
             any(reason.startswith("X-Ku Conflict") for reason in reasons)
             and all(
-                reason.startswith(("X-Ku Conflict", "Safety-of-Flight", "Ka ", "Ku "))
+                reason == "prefer_starshield:x_aft_cone"
+                or reason.startswith(
+                    ("X-Ku Conflict", "Safety-of-Flight", "Ka ", "Ku ")
+                )
                 for reason in reasons
             )
-            and set(x_constraints) <= {"x_aft_cone"}
+            and x_constraints <= {"x_aft_cone"}
+            and planning_interval.get("physical_x_state") in (None, "available")
             and not any(
                 span.source.source_id == source.source_id
                 and span.source.transport == Transport.X

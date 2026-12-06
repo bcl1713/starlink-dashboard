@@ -596,6 +596,31 @@ def test_cached_starshield_conflict_only_does_not_prove_x_down(normalized_state)
     assert all(i.decisions[2].value != "Down" for i in ambiguous.intervals)
 
 
+def test_cached_legacy_planning_shutdown_releases_healthy_x():
+    from app.mission.exporter.customer_projection import project_briefing_leg
+
+    data = fixture("f10")
+    segment = data["timeline"]["segments"][0]
+    segment["metadata"].update(
+        {
+            "source_reasons": [
+                "prefer_starshield:x_aft_cone",
+                "X-Ku Conflict az=180° el=35°",
+            ],
+            "transport_constraints": {"X": ["x_aft_cone"]},
+            "planning_interval": {
+                "physical_x_state": "available",
+                "policy_x_state": "offline",
+                "raw_constraints": ["x_aft_cone"],
+            },
+            "policy_x_shutdown": True,
+        }
+    )
+    leg = project_briefing_leg(snapshot(data))
+    assert all(i.decisions[2].value == "Up" for i in leg.intervals)
+    assert all("conflict" not in " ".join(i.limitations).lower() for i in leg.intervals)
+
+
 @pytest.mark.parametrize("state", ["available", "offline"])
 def test_stale_evidence_cannot_verify_transport(state):
     from app.mission.exporter.customer_projection import classify_transport
