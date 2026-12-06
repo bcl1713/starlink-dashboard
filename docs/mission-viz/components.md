@@ -220,20 +220,8 @@ def extract_route_for_map(route: ParsedRoute) -> dict:
 
 ## Special Cases and Edge Handling
 
-### X-Ku Conflict Warnings
-
-```python
-# When segment.x_state == DEGRADED and only reason is "X-Ku Conflict*"
-# Display as "WARNING" instead of "DEGRADED"
-# Don't show impacted_transports
-
-if _segment_is_x_ku_warning(segment):
-    display_status = "WARNING"
-    display_impacted = ""
-else:
-    display_status = segment.status.value.upper()
-    display_impacted = _serialize_transport_list(segment.impacted_transports)
-```
+Normal aft pointing does not create a warning. Display X degradation only for
+independent elevation, AAR, transition, or manual restrictions.
 
 ### Missing Route Timing
 

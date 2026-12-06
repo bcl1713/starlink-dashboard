@@ -219,13 +219,15 @@ def capture_conditional(api, owner, tools, fixtures):
                     segment,
                 )
                 measured = segment["metadata"]["planning_interval"]
-                assert "x_aft_cone" in measured["raw_constraints"]
-                assert measured["policy_x_state"] == "offline"
+                assert "x_aft_cone" not in measured["raw_constraints"]
+                assert measured["policy_x_state"] == (
+                    "available" if name == "x-fallback" else "degraded"
+                )
                 assert measured["physical_x_state"] == (
                     "available" if name == "x-fallback" else "degraded"
                 )
             assert {span["classification"] for span in spans} == (
-                {"x_fallback"} if name == "x-fallback" else {"planned_outage"}
+                {"advisory"} if name == "x-fallback" else {"planned_outage"}
             )
     unknown = fixtures["unknown"]["timeline"]["call_continuity"]
     assert any(span["classification"] == "unknown" for span in unknown["intervals"])

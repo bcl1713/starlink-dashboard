@@ -1,7 +1,7 @@
 """Pure briefing presentation projection; legacy domain states are never mutated.
 
 Rules follow replay_state, timeline_builder/events and call_availability:
-Coverage gaps, X transitions, manual AR tracks and recognized X conflicts
+Coverage gaps, X transitions, manual AR tracks and physical X restrictions
 prove Down. Other degradation needs independent usability proof.
 SOF and resolved AR are coordination context, never availability evidence.
 """
@@ -146,9 +146,7 @@ def _proven_down(source: SourceRecord) -> bool:
         source.source_type in {"x_transition_start", "manual_aar_track_start"}
         or (
             source.source_type == "x_azimuth_violation"
-            and source.reason.startswith(
-                ("X-Ku Conflict", "X-AAR Conflict", "X azimuth conflict")
-            )
+            and source.reason.startswith(("X-AAR Conflict", "X azimuth conflict"))
         )
         or meta.get("line_of_sight_blocked") is True
         or meta.get("elevation_below_min") is True
@@ -166,7 +164,10 @@ def classify_transport(
     """
     ids = _unique(s.source_id for s in sources)
     limitations = _unique(
-        s.reason for s in sources if s.source_type != "availability_basis"
+        s.reason
+        for s in sources
+        if s.source_type != "availability_basis"
+        and not (s.transport == Transport.X and s.reason.startswith("X-Ku Conflict"))
     )
     text = "; ".join(limitations) or None
     fresh = tuple(s for s in sources if s.metadata.get("stale") is not True)
@@ -188,6 +189,7 @@ def classify_transport(
                     else []
                 )
             )
+            if reason != "x_aft_cone" and not reason.startswith("X-Ku Conflict")
         )
         return UsabilityDecision(
             "Down" if down else "Up",
@@ -195,6 +197,13 @@ def classify_transport(
             ids,
             text if down else "; ".join(local) or None,
         )
+    retired_conflict_only = bool(fresh) and all(
+        s.source_type == "x_azimuth_violation"
+        and s.reason.startswith("X-Ku Conflict")
+        and not s.metadata.get("line_of_sight_blocked")
+        and not s.metadata.get("elevation_below_min")
+        for s in fresh
+    )
     if (state == TransportState.OFFLINE and not has_stale) or any(
         _proven_down(s) for s in fresh
     ):
@@ -205,6 +214,8 @@ def classify_transport(
         return UsabilityDecision(
             "?", "stale-evidence", ids, text or "Prediction basis is stale"
         )
+    if retired_conflict_only:
+        return UsabilityDecision("Up", "retired-coordination-rule", ids, None)
     sources = fresh
     missing = any(s.metadata.get("prerequisites_available") is False for s in sources)
     if missing:
@@ -218,6 +229,10 @@ def classify_transport(
         s
         for s in sources
         if s.source_type not in {"availability_basis", "transport_state"}
+        and not (
+            s.source_type == "x_azimuth_violation"
+            and s.reason.startswith("X-Ku Conflict")
+        )
     ]
     independent_up = any(
         s.metadata.get("independent_usability") == "Up" for s in sources
@@ -329,6 +344,10 @@ def _event_action(source: SourceRecord) -> tuple[str, bool] | None:
             or json.loads(source.original_json).get("satellite_id")
         ), severity in {"warning", "critical"}
     if kind == "x_azimuth_violation":
+        if meta.get("constraint") == "x_aft_cone" or source.reason.startswith(
+            "X-Ku Conflict"
+        ):
+            return None
         return "x_azimuth:" + str(meta.get("constraint") or "legacy"), severity in {
             "warning",
             "critical",
@@ -439,15 +458,9 @@ def _cached_spans(
                     "x_azimuth_violation",
                     {"line_of_sight_blocked": True},
                 )
-            elif reason.startswith(
-                ("X-Ku Conflict", "X-AAR Conflict", "X azimuth conflict")
-            ):
-                # A planning interval already resolved concurrency. A cached
-                # historical advisory cannot undo its released conflict.
-                if source.metadata.get("planning_policy") and reason.startswith(
-                    "X-Ku Conflict"
-                ):
-                    continue
+            elif reason.startswith("X-Ku Conflict"):
+                continue
+            elif reason.startswith(("X-AAR Conflict", "X azimuth conflict")):
                 transport, kind = Transport.X, "x_azimuth_violation"
             elif reason.startswith("X Transition to "):
                 transport, kind = Transport.X, "x_transition_start"
@@ -462,10 +475,7 @@ def _cached_spans(
             state = raw.get(
                 {Transport.KA: "ka_state", Transport.X: "x_state"}.get(transport)
             )
-            if transport is not None and (
-                state in {"degraded", "offline"}
-                or (state == "available" and reason.startswith("X-Ku Conflict"))
-            ):
+            if transport is not None and state in {"degraded", "offline"}:
                 evidence = replace(
                     source,
                     transport=transport,
@@ -475,6 +485,35 @@ def _cached_spans(
                     metadata_json=canonical_json(metadata),
                 )
                 spans.append(_Span(source.start_time, source.end_time, evidence))
+        constraints_by_transport = source.metadata.get("transport_constraints") or {}
+        x_constraints = (
+            constraints_by_transport.get("X", [])
+            if isinstance(constraints_by_transport, dict)
+            else []
+        )
+        if (
+            any(reason.startswith("X-Ku Conflict") for reason in reasons)
+            and all(
+                reason.startswith(("X-Ku Conflict", "Safety-of-Flight", "Ka ", "Ku "))
+                for reason in reasons
+            )
+            and set(x_constraints) <= {"x_aft_cone"}
+            and not any(
+                span.source.source_id == source.source_id
+                and span.source.transport == Transport.X
+                and _proven_down(span.source)
+                for span in spans
+            )
+        ):
+            available_x = replace(
+                source,
+                transport=Transport.X,
+                source_type="cached_retired_conflict",
+                reason="",
+                state=None,
+                metadata_json=canonical_json({"independent_usability": "Up"}),
+            )
+            spans.append(_Span(source.start_time, source.end_time, available_x))
         for transport, field in ((Transport.KA, "ka_state"), (Transport.X, "x_state")):
             known_x_down = transport == Transport.X and any(
                 span.source.source_id == source.source_id and _proven_down(span.source)
@@ -586,7 +625,15 @@ def _collect_sources(
                                     else []
                                 ),
                                 "independent_usability": (
-                                    "Up" if interval[field] == "available" else "Down"
+                                    "Up"
+                                    if interval[field] == "available"
+                                    or (
+                                        transport == "X"
+                                        and "x_aft_cone" in interval["raw_constraints"]
+                                        and set(interval["raw_constraints"])
+                                        <= {"x_aft_cone"}
+                                    )
+                                    else "Down"
                                 ),
                             },
                         },

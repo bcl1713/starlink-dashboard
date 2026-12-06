@@ -107,8 +107,7 @@ backend/starlink-location/app/
 
 ### Transport State Visualization
 
-- X-Ku conflict warnings display as "WARNING" even though state is "DEGRADED"
-- Use `_segment_is_x_ku_warning()` to detect this special case
+- X availability follows elevation, AAR pointing, transition and manual restrictions
 - Color degraded/offline states using LIGHT_YELLOW (1 transport) or LIGHT_RED
   (2+ transports)
 

@@ -256,31 +256,21 @@ test('dark unavailable spans match SOF restrictions and light available spans ma
   assert.doesNotMatch(svg, />(Up|Down)<\/text>/);
 });
 
-test('a blocked X/Starshield conflict labels only the dark X-band run and preserves its exact width', async () => {
+test('retired X/Starshield conflict metadata adds no timeline label', async () => {
   const p = structuredClone(payload);
   p.intervals[0].decisions = ['Up', 'Up', 'Down'];
   p.intervals[0].xStarshieldConflict = 'blocked';
   const svg = (await renderer())(p);
-  assert.match(
-    svg,
-    /data-transport="2" data-state="Down" data-x-starshield-conflict="blocked" width="290"/
-  );
-  assert.match(svg, /data-conflict-label[^>]*>Starshield conflict<\/text>/);
-  assert.doesNotMatch(
-    svg,
-    /data-transport="[01]"[^>]*data-x-starshield-conflict/
-  );
+  assert.match(svg, /data-transport="2" data-state="Down"[^>]*width="290"/);
+  assert.doesNotMatch(svg, /data-x-starshield-conflict|data-conflict-label/);
 });
 
-test('released conflicts stay light and an independent X outage never gets a blocked-conflict label', async () => {
+test('retired released-conflict metadata does not change lane styling', async () => {
   const p = structuredClone(payload);
   p.intervals[0].xStarshieldConflict = 'released';
   let svg = (await renderer())(p);
-  assert.match(
-    svg,
-    /data-transport="2" data-state="Up" data-x-starshield-conflict="released" width="290" height="18" fill="#edf1f5"/
-  );
-  assert.match(svg, /data-conflict-label[^>]*>Conflict released<\/text>/);
+  assert.match(svg, /data-transport="2" data-state="Up"[^>]*fill="#edf1f5"/);
+  assert.doesNotMatch(svg, /data-x-starshield-conflict|data-conflict-label/);
   p.intervals[0].decisions[2] = 'Down';
   svg = (await renderer())(p);
   assert.doesNotMatch(

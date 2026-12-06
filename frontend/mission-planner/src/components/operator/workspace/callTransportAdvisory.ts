@@ -64,6 +64,7 @@ export function callTransportAdvisory(
     (e) =>
       e.mission_id === call.mission_id &&
       (!call.leg_id || !e.leg_id || e.leg_id === call.leg_id) &&
+      e.advisory_type !== 'concurrency_restriction' &&
       (e.kind === 'restriction' ||
         (e.kind === 'pop_advisory' &&
           e.advisory_type === 'transition_window')) &&

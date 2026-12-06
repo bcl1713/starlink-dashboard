@@ -45,12 +45,12 @@ def evidence(kind, transport="X", reason="", **metadata):
         (
             "degraded",
             [("x_azimuth_violation", "X", "X-Ku Conflict az=180° el=35°", {})],
-            "Down",
+            "Up",
         ),
         (
             "available",
             [("x_azimuth_violation", "X", "X-Ku Conflict az=180° el=35°", {})],
-            "Down",
+            "Up",
         ),
         ("degraded", [("x_transition_start", "X", "transition", {})], "Down"),
         ("degraded", [("manual_aar_track_start", "X", "Manual AR Track", {})], "Down"),
@@ -116,10 +116,8 @@ def test_reason_specific_usability(state, sources, expected):
     assert decision.value == expected
     assert decision.rule_id
     assert set(decision.source_ids) == {s.source_id for s in records}
-    if any("X-Ku" in s.reason for s in records):
-        assert (
-            decision.limitation
-        )  # Conflict provenance is preserved with the Down decision.
+    if all("X-Ku" in s.reason for s in records) and records:
+        assert decision.limitation is None
 
 
 def contiguous(leg):
@@ -296,14 +294,17 @@ def test_resolved_ar_and_missing_timing_note():
     assert any(s.source_id == "ar-unresolved" for s in leg.sources)
 
 
-def test_conflict_and_transition_reduce_remaining_capability():
+def test_retired_conflict_does_not_reduce_capability_but_transition_does():
     from app.mission.exporter.customer_projection import project_briefing_leg
 
     leg = project_briefing_leg(snapshot(fixture("f06")))
     contiguous(leg)
-    pure = next(i for i in leg.intervals if i.start_time == utc("2026-10-07T08:20:00Z"))
-    assert pure.decisions[2].value == "Down" and pure.physical_posture == "Degraded"
-    assert pure.limitations and pure in leg.coordination_rows
+    pure = next(
+        i
+        for i in leg.intervals
+        if i.start_time <= utc("2026-10-07T08:20:00Z") < i.end_time
+    )
+    assert pure.decisions[2].value == "Up" and pure.physical_posture == "Nominal"
     mixed = next(
         i for i in leg.intervals if i.start_time == utc("2026-10-07T08:40:00Z")
     )
@@ -579,7 +580,7 @@ def test_uncovered_predictions_cannot_prove_geometry_outage():
 
 
 @pytest.mark.parametrize("normalized_state", ["available", "degraded"])
-def test_cached_starshield_conflict_proves_down_despite_other_warning(normalized_state):
+def test_cached_starshield_conflict_only_does_not_prove_x_down(normalized_state):
     from app.mission.exporter.customer_projection import project_briefing_leg
 
     data = fixture("f10")
@@ -587,12 +588,12 @@ def test_cached_starshield_conflict_proves_down_despite_other_warning(normalized
     segment["x_state"] = "available"  # Normalizer's usable X-Ku semantics.
     segment["metadata"]["source_reasons"] = ["X-Ku Conflict az=180° el=35°"]
     leg = project_briefing_leg(snapshot(data))
-    assert all(i.decisions[2].value == "Down" and i.limitations for i in leg.intervals)
+    assert all(i.decisions[2].value == "Up" for i in leg.intervals)
     assert all(i.physical_posture == "Posture uncertain" for i in leg.intervals)
     segment["x_state"] = normalized_state
     segment["metadata"]["source_reasons"].append("Unexpected X warning")
     ambiguous = project_briefing_leg(snapshot(data))
-    assert all(i.decisions[2].value == "Down" for i in ambiguous.intervals)
+    assert all(i.decisions[2].value != "Down" for i in ambiguous.intervals)
 
 
 @pytest.mark.parametrize("state", ["available", "offline"])
@@ -715,8 +716,8 @@ def test_known_x_downtime_overrides_up_basis_but_stale_condition_does_not(kind, 
 
     basis = evidence("availability_basis", independent_usability="Up")
     condition = evidence(kind, reason=reason)
-    assert (
-        classify_transport(TransportState.AVAILABLE, (basis, condition)).value == "Down"
+    assert classify_transport(TransportState.AVAILABLE, (basis, condition)).value == (
+        "Up" if reason.startswith("X-Ku Conflict") else "Down"
     )
     stale = evidence(kind, reason=reason, stale=True)
     assert classify_transport(TransportState.AVAILABLE, (basis, stale)).value == "Up"
@@ -748,7 +749,6 @@ def test_cached_known_x_conditions_prove_down(reason):
         ("x_transition_start", "x_transition_end", "X Transition to X-2"),
         ("manual_aar_track_start", "manual_aar_track_end", "Manual AR Track: AR-1"),
         ("x_azimuth_violation", "x_azimuth_violation", "X-AAR Conflict"),
-        ("x_azimuth_violation", "x_azimuth_violation", "X-Ku Conflict"),
     ],
 )
 def test_x_down_windows_end_at_the_exact_clear_event(start_kind, end_kind, reason):
@@ -783,6 +783,25 @@ def test_x_down_windows_end_at_the_exact_clear_event(start_kind, end_kind, reaso
     assert down[0].physical_posture == "Degraded"
     assert down[0].physical_remaining_transports == ("Commercial Ka", "Starshield")
     assert all(i.decisions[2].value == "Up" for i in leg.intervals if i not in down)
+
+
+def test_retired_x_ku_event_does_not_create_down_window():
+    from app.mission.exporter.customer_projection import project_briefing_leg
+
+    data = fixture("f01")
+    data["source_records"].append(
+        {
+            "source_id": "retired-conflict",
+            "source_type": "x_azimuth_violation",
+            "transport": "X",
+            "timestamp": "2026-10-07T09:00:29Z",
+            "severity": "warning",
+            "reason": "X-Ku Conflict",
+            "metadata": {"constraint": "x_aft_cone"},
+        }
+    )
+    leg = project_briefing_leg(snapshot(data))
+    assert all(i.decisions[2].value == "Up" for i in leg.intervals)
 
 
 def test_explicit_parent_eligibility_supersedes_legacy_starshield_flag():

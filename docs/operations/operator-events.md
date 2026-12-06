@@ -75,7 +75,7 @@ reservation nor successful audio playback proves that someone heard an alert.
 Modeled restrictions are estimates, never verified outages. PoP windows remain
 continuity advisories; unknown PoP observations and unconfirmed handovers do not
 mean Starshield is down. Existing continuity calculations account for usable Ka
-and coordinated concurrency-only X fallback. No routing action is executed.
+and independently usable X. No routing action is executed.
 
 A connected customer remains protection-relevant even if the conference is
 closed, interrupted or missing. Operator labels the discrepancy and unknown

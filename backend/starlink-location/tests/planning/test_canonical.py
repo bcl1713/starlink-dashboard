@@ -194,7 +194,7 @@ def test_customer_projection_prefers_policy_evidence_over_raw_conflict(monkeypat
     from app.mission.exporter.snapshot import LegSnapshot
     from app.mission.planning.inputs import draft_to_mission_leg
 
-    for enabled, expected in ((True, "Down"), (False, "Up")):
+    for enabled in (True, False):
         inputs, draft, context, _evaluate, manager, pois, _ = scenario(
             monkeypatch, starshield_enabled=enabled
         )
@@ -214,7 +214,7 @@ def test_customer_projection_prefers_policy_evidence_over_raw_conflict(monkeypat
             warnings=(),
         )
         result = project_briefing_leg(snapshot)
-        assert all(i.decisions[2].value == expected for i in result.intervals)
+        assert all(i.decisions[2].value == "Up" for i in result.intervals)
         assert all(
             i.decisions[1].value == ("Up" if enabled else "Down")
             for i in result.intervals
@@ -491,7 +491,7 @@ def test_canonical_safety_markers_survive_with_and_without_rf_outage(
         discover_coverage=False,
     )
     evaluation = artifacts.planning_evaluation
-    assert evaluation.outage_seconds == (0 if impairment == "none" else 60)
+    assert evaluation.outage_seconds == (60 if impairment == "physical" else 0)
     assert evaluation.backup_gaps == []
     segment = artifacts.timeline.segments[0]
     assert set(segment.metadata["operational_markers"]) == {
@@ -499,7 +499,7 @@ def test_canonical_safety_markers_survive_with_and_without_rf_outage(
         "Landing safety window",
     }
     assert "safety" in " ".join(segment.reasons).lower()
-    if impairment == "none":
+    if impairment in {"none", "policy"}:
         assert segment.status == "sof"
         assert segment.metadata["call_posture"] == "Avoid calls"
         assert segment.impacted_transports == []

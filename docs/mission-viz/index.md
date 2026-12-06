@@ -133,6 +133,6 @@ Key takeaways for map/chart visualization implementation:
 5. Advisories layer operational context over the timeline
 6. POIs add location markers to maps
 7. Statistics provide high-level overview metrics
-8. Special case: X-Ku conflict warnings display as "WARNING"
+8. X availability follows physical and operational restrictions
 9. Color coding: Green (NOMINAL), Yellow (DEGRADED), Red (CRITICAL)
 10. Transport display names: X→"X-Band", Ka→"CommKa", Ku→"StarShield"

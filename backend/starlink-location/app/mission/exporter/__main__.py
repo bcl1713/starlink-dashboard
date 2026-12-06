@@ -57,7 +57,6 @@ from app.mission.exporter.transport_utils import (
     STATUS_COLORS,
     TRANSPORT_DISPLAY,
     display_transport_state,
-    segment_is_x_ku_warning,
     serialize_transport_list,
 )
 from app.mission.models import (
@@ -115,8 +114,7 @@ class ExportArtifact:
 
 # Utility functions imported from exporter modules above
 # - ensure_timezone, format_utc, format_eastern, format_offset from formatting
-# - serialize_transport_list, is_x_ku_conflict_reason, segment_is_x_ku_warning,
-#   display_transport_state from transport_utils
+# - serialize_transport_list and display_transport_state from transport_utils
 
 
 def _aar_block_rows(
@@ -1341,11 +1339,8 @@ def _compact_reason_label(segment: TimelineSegment) -> str:
     source_reasons = metadata.get("source_reasons") or segment.reasons
     for reason_value in source_reasons:
         reason = str(reason_value)
-        reason_lower = reason.lower()
         compact = ""
-        if "x" in reason_lower and "ku" in reason_lower and "conflict" in reason_lower:
-            compact = "X/Ku Conflict"
-        elif match := re.search(
+        if match := re.search(
             r"ka\s+transition\s+([A-Za-z0-9-]+)\s*(?:→|->|=>|to)\s*([A-Za-z0-9-]+)",
             reason,
             flags=re.IGNORECASE,
@@ -1393,7 +1388,6 @@ def _segment_rows(
         end_value = segment.end_time if segment.end_time else segment.start_time
         end_utc = ensure_timezone(end_value)
         duration_seconds = max((end_utc - start_utc).total_seconds(), 0)
-        warning_only = segment_is_x_ku_warning(segment)
         status_value = (
             segment.status.value
             if isinstance(segment.status, TimelineStatus)
@@ -1412,10 +1406,6 @@ def _segment_rows(
         source_reasons = metadata.get("source_reasons") or segment.reasons
         notes_and_sources = _format_notes_and_sources(notes, source_reasons)
         impacted_display = serialize_transport_list(segment.impacted_transports)
-        if warning_only:
-            status_value = TimelineStatus.NOMINAL.value.upper()
-            impacted_display = ""
-            systems_affected = []
         record = {
             "Segment #": idx,
             "Mission ID": mission.id if mission else timeline.mission_id,
@@ -1428,9 +1418,7 @@ def _segment_rows(
             "Start Time": compose_time_block(start_utc, mission_start),
             "End Time": compose_time_block(end_utc, mission_start),
             "Duration": format_seconds_hms(duration_seconds),
-            TRANSPORT_DISPLAY[Transport.X]: display_transport_state(
-                segment.x_state, warning_override=warning_only
-            ),
+            TRANSPORT_DISPLAY[Transport.X]: display_transport_state(segment.x_state),
             TRANSPORT_DISPLAY[Transport.KA]: segment.ka_state.value.upper(),
             TRANSPORT_DISPLAY[Transport.KU]: segment.ku_state.value.upper(),
             "Impacted Transports": impacted_display,

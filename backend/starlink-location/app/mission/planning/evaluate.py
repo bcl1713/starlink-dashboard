@@ -110,7 +110,7 @@ def evaluate_context(
             if inputs.availability is not None or inputs.starshield_enabled
             else "offline"
         )
-        effective_x, shutdown = operating_x_state(
+        effective_x, _shutdown = operating_x_state(
             raw, physical_x, effective_ku == "available"
         )
         if not ku_eligible or (

@@ -3,7 +3,7 @@ import type { StatusResponse } from '@/services/status';
 import type { CallContinuityProjection, PopTransition } from '@/types/pop';
 
 export const POP_NOTE =
-  'PoP changes may drop calls and require reestablishment. RF may remain connected. Full windows are planned outages only without an alternative; coordinate X fallback when available.';
+  'PoP changes may drop calls and require reestablishment. RF may remain connected. Full windows are planned outages only without a usable X or Ka alternative.';
 export const POP_CAUTION =
   'Starshield PoP transition possible — brief call interruption.';
 export function popCities(transition: PopTransition) {

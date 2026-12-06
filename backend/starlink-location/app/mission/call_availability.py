@@ -66,13 +66,10 @@ _STATUS_PRIORITY = {
 _REASON_LABELS = {
     "outage": "system outage",
     "aar": "AAR window",
-    "ku_x": "X Band / Ku conflict",
     "x_aar": "X Band / AAR conflict",
     "activity": "operational activity conflict",
     "nominal": "nominal window",
 }
-
-_KU_X_ADVISORY_LABEL = "X Band / Ku conflict — choose one transport"
 
 
 def normalize_call_availability_timeline(timeline: MissionLegTimeline) -> None:
@@ -302,10 +299,15 @@ def _decide_availability(
         )
         posture = "Unavailable"
         primary = _combined_degrade_reason(source_reasons, skip_ku_x=has_ku_x_conflict)
-    elif has_ku_x_conflict and not impacted:
-        status = TimelineStatus.SOF
-        posture = "Transport concurrency advisory"
-        primary = _REASON_LABELS["ku_x"]
+    elif (
+        has_ku_x_conflict
+        and not impacted
+        and not in_sof
+        and not _primary_sof_reason(source_reasons)
+    ):
+        status = TimelineStatus.NOMINAL
+        posture = "Nominal calls"
+        primary = _REASON_LABELS["nominal"]
     elif _has_x_aar_conflict(source_reasons, in_sof, impacted, x_state):
         status = TimelineStatus.DEGRADED
         posture = "Degraded"
@@ -334,9 +336,7 @@ def _decide_availability(
         posture = "Nominal calls"
         primary = _REASON_LABELS["nominal"]
 
-    if posture == "Transport concurrency advisory":
-        label = _KU_X_ADVISORY_LABEL
-    elif posture == "Nominal calls":
+    if posture == "Nominal calls":
         label = posture
     elif posture == "Degraded" and primary.lower().endswith("activity conflict"):
         label = primary
@@ -354,7 +354,9 @@ def _decide_availability(
         ka_state=ka_state,
         ku_state=ku_state,
         notes=notes,
-        source_reasons=source_reasons,
+        source_reasons=tuple(
+            reason for reason in source_reasons if not _has_ku_x_conflict((reason,))
+        ),
         source_segment_ids=source_segment_ids,
         boundary_markers=boundary_markers,
         operational_markers=operational_markers,

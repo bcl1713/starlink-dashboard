@@ -414,7 +414,7 @@ def test_call_availability_priority_aar_advisory_not_outage():
     ]
 
 
-def test_call_availability_ku_x_conflict_is_advisory_not_degraded():
+def test_legacy_ku_x_conflict_only_is_nominal():
     conflict = _segment(
         "seg-conflict",
         15,
@@ -434,18 +434,20 @@ def test_call_availability_ku_x_conflict_is_advisory_not_degraded():
 
     normalize_call_availability_timeline(timeline)
 
-    advisory = timeline.segments[1]
-    assert advisory.status == TimelineStatus.SOF
-    assert advisory.x_state == TransportState.AVAILABLE
-    assert advisory.ku_state == TransportState.AVAILABLE
-    assert advisory.impacted_transports == []
-    assert advisory.metadata["call_posture"] == "Transport concurrency advisory"
-    assert advisory.metadata["primary_reason"] == "X Band / Ku conflict"
-    assert (
-        advisory.metadata["availability_label"]
-        == "X Band / Ku conflict — choose one transport"
+    assert all(
+        segment.status == TimelineStatus.NOMINAL for segment in timeline.segments
     )
-    assert "PACE" not in advisory.metadata["availability_label"]
+    assert all(
+        segment.x_state == TransportState.AVAILABLE for segment in timeline.segments
+    )
+    assert all(
+        segment.ku_state == TransportState.AVAILABLE for segment in timeline.segments
+    )
+    assert all(segment.impacted_transports == [] for segment in timeline.segments)
+    assert all(
+        "conflict" not in segment.metadata["availability_label"].lower()
+        for segment in timeline.segments
+    )
 
 
 def test_call_availability_ku_x_conflict_preserves_separate_degradation():
@@ -823,14 +825,14 @@ def test_call_availability_exposes_aar_start_inline_in_reason_text():
     aar_start_segment = timeline.segments[1]
     assert aar_start_segment.status == TimelineStatus.SOF
     assert aar_start_segment.metadata["availability_label"] == (
-        "X Band / Ku conflict — choose one transport; AAR Start; AAR window"
+        "Safety-of-flight advised — AAR window; AAR Start"
     )
     assert aar_start_segment.metadata["operational_markers"] == [
         "AAR Start",
         "AAR window",
     ]
     assert aar_start_segment.reasons[0] == (
-        "X Band / Ku conflict — choose one transport; AAR Start; AAR window"
+        "Safety-of-flight advised — AAR window; AAR Start"
     )
 
 
@@ -882,7 +884,7 @@ def test_call_availability_coalesces_adjacent_same_reason_degraded_blocks():
     ]
 
 
-def test_call_availability_landing_marker_survives_x_ku_advisory_overlap():
+def test_call_availability_landing_marker_survives_retired_conflict_overlap():
     x_ku = _segment(
         "seg-x-ku-landing",
         0,
@@ -899,7 +901,7 @@ def test_call_availability_landing_marker_survives_x_ku_advisory_overlap():
     assert len(timeline.segments) == 1
     assert timeline.segments[0].status == TimelineStatus.SOF
     assert timeline.segments[0].metadata["availability_label"] == (
-        "X Band / Ku conflict — choose one transport; Landing safety window"
+        "Avoid calls — Safety-of-Flight (landing); Landing safety window"
     )
     assert timeline.segments[0].metadata["operational_markers"] == [
         "Landing safety window"

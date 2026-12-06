@@ -353,13 +353,13 @@ def test_x_planning_condition_does_not_mark_available_ka_or_starshield():
 @pytest.mark.parametrize(
     "x_state,ku_state,raw_constraints,want",
     [
-        ("offline", "available", ["x_aft_cone"], "blocked"),
-        ("available", "offline", ["x_aft_cone"], "released"),
-        ("degraded", "offline", ["x_aft_cone", "x_elevation"], "released"),
+        ("offline", "available", ["x_aft_cone"], None),
+        ("available", "offline", ["x_aft_cone"], None),
+        ("degraded", "offline", ["x_aft_cone", "x_elevation"], None),
         ("degraded", "available", ["x_elevation"], None),
     ],
 )
-def test_customer_pdf_identifies_x_starshield_conflict_without_changing_availability(
+def test_customer_pdf_ignores_retired_conflict_but_keeps_independent_loss(
     x_state, ku_state, raw_constraints, want
 ):
     data = fixture("composition-assessed")
@@ -398,26 +398,21 @@ def test_customer_pdf_identifies_x_starshield_conflict_without_changing_availabi
     projection = project_briefing_leg(leg)
     view = project_customer_leg(leg, projection, leg_number=1, leg_count=1)
     payload = build(captured, view, projection)
-    assert all(i.get("xStarshieldConflict") == want for i in payload["intervals"])
+    assert all(i.get("xStarshieldConflict") is None for i in payload["intervals"])
     assert all(
         i["decisions"]
         == [
             "Up",
             "Down" if ku_state == "offline" else "Up",
-            "Up" if x_state == "available" else "Down",
+            "Down" if "x_elevation" in raw_constraints else "Up",
         ]
         for i in payload["intervals"]
     )
-    if want:
-        assert all("Starshield conflict" in row["impact"] for row in payload["rows"])
-    else:
-        assert not any(
-            "Starshield conflict" in row["impact"] for row in payload["rows"]
-        )
+    assert not any("Starshield conflict" in row["impact"] for row in payload["rows"])
 
 
 @pytest.mark.parametrize("metadata_reasons", [False, True])
-def test_customer_pdf_identifies_legacy_cached_starshield_conflict(metadata_reasons):
+def test_customer_pdf_ignores_legacy_cached_starshield_conflict(metadata_reasons):
     data = fixture("f10")
     segment = data["timeline"]["segments"][0]
     segment["x_state"] = "degraded"
@@ -432,6 +427,6 @@ def test_customer_pdf_identifies_legacy_cached_starshield_conflict(metadata_reas
         data["mission"]["id"], "fixed", canonical_json(data["mission"]), (leg,), (), ()
     )
     payload = build(captured, view, projection)
-    assert all(i["decisions"][2] == "Down" for i in payload["intervals"])
-    assert all(i["xStarshieldConflict"] == "blocked" for i in payload["intervals"])
-    assert all("X–Starshield conflict" in row["impact"] for row in payload["rows"])
+    assert all(i["decisions"][2] == "Up" for i in payload["intervals"])
+    assert all(i["xStarshieldConflict"] is None for i in payload["intervals"])
+    assert not any("X–Starshield conflict" in row["impact"] for row in payload["rows"])

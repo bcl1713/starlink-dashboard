@@ -57,7 +57,7 @@ def apply_csv_continuity(timeline):
             posture = {
                 "planned_outage": "Communications unavailable",
                 "existing_outage": "Communications unavailable",
-                "x_fallback": "Planned X-Band fallback",
+                "x_fallback": "Transition advisory — X available",
                 "unknown": "Call continuity unresolved",
             }.get(classification)
             if posture:

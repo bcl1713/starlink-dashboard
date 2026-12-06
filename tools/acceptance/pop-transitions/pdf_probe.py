@@ -84,7 +84,7 @@ if expected:
         "may drop calls and require reestablishment",
         "RF may remain connected",
         "planned outages only without an alternative",
-        "coordinate X fallback when available",
+        "usable X or Ka can protect the call",
     ):
         assert clause in words, ("Missing conditional explanatory note", clause)
     assert "Starshield Transition Window" in words, "Missing transition event copy"

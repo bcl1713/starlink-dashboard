@@ -14,18 +14,17 @@ geographic regions.
 10°** in both normal flight and AAR mode. Elevation below 10° produces an X
 line-of-sight warning showing the measured elevation and the 10° minimum in
 timeline previews and saved/recomputed timelines, including derived routes.
-Exactly 10° satisfies the elevation minimum; azimuth constraints still apply.
-
-Your aircraft also has an **azimuth dead zone** relative to its heading:
-135°–225° aft during normal flight. During AAR, the forward 315°–45° cone is
-also forbidden. X satellite transitions retain their ±15-minute buffers.
+Exactly 10° satisfies the elevation minimum. The normal 135°–225° aft cone is
+usable; it was previously restricted solely by the retired Starlink preference.
+During AAR, the forward 315°–45° cone remains restricted. X satellite
+transitions retain their ±15-minute buffers.
 
 **How it works:**
 
-1. **Nominal:** Satellite is in your antenna's azimuth window AND elevation is
-   at least 10°
-1. **Degraded:** Satellite is in a forbidden azimuth cone OR elevation is below
-   10°
+1. **Nominal:** Satellite elevation is at least 10° and no applicable AAR
+   pointing restriction blocks it
+1. **Degraded:** Satellite is in the AAR forward restriction or elevation is
+   below 10°
 1. **Transition:** Switching from X-1 to X-2 satellite (requires 15 min buffer
    pre/post)
 1. **AAR Window:** The forward azimuth cone also applies; the 10° elevation
@@ -35,7 +34,7 @@ also forbidden. X satellite transitions retain their ±15-minute buffers.
 
 - Continuous availability over continental US
 - 15-minute transitions when crossing satellite seams
-- Predictable dead zones (same azimuth every orbit)
+- AAR forward pointing restrictions when refueling
 
 ---
 

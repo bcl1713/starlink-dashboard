@@ -129,15 +129,15 @@ Starshield outlines contain no text labels inside the timeline row. The
 coordination table uses the existing compact Eastern-time cells and clock/axis
 context, retaining exact UTC bounds in machine evidence. Overlapping SOF, outage
 and PoP impacts remain together. Physical transport decisions remain unchanged;
-the call assessment can show a planned communications outage, coordinated X-Band
-fallback, an alternative transport, or unresolved capability. Full canonical
+the call assessment can show a planned communications outage, an alternative
+transport, or unresolved capability. Full canonical
 windows remain intact when display edges are clipped.
 
 The full ten-minute window counts as a planned outage only where no usable
 alternative exists. Ka recovery splits the assessment at its exact UTC bound.
-Concurrency-only X can be a fallback; an independent AR or geometry block
-prevents that classification. Fallback requires coordination and never activates
-X automatically. Missing or stale capability evidence remains unresolved.
+X is a usable alternative when independently available; an AR, elevation, or
+other real restriction can make it unavailable. No transport activates
+automatically. Missing or stale capability evidence remains unresolved.
 Existing confirmed outages and transition outages use union accounting. The
 physical Starshield lane can remain connected throughout a planned call outage.
 

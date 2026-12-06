@@ -260,11 +260,7 @@ def apply_x_azimuth_events(
             )
         if forward_violation:
             constraints[XConstraint.AR_CONE] = _format_azimuth_reason(
-                current_satellite,
-                True,
-                False,
                 relative_azimuth,
-                True,
                 debug_metadata=debug,
             )
 
@@ -392,44 +388,13 @@ def _format_gap_reason(event: str, lost: str | None, regain: str | None) -> str:
 
 
 def _format_azimuth_reason(
-    satellite_id: str,
-    forward_violation: bool,
-    aft_violation: bool,
     azimuth: float,
-    in_aar_window: bool,
     debug_metadata: dict | None = None,
 ) -> str:
-    """Format reason string for X-band azimuth violations."""
-    # abs_az = float((debug_metadata or {}).get("absolute_azimuth_degrees", azimuth))
+    """Format the AAR forward-pointing restriction."""
     rel_az = float((debug_metadata or {}).get("relative_azimuth_degrees", azimuth))
     elevation = float((debug_metadata or {}).get("elevation_degrees", 0.0))
-
-    if aft_violation and not forward_violation and not in_aar_window:
-        return f"X-Ku Conflict az={rel_az:.0f}° el={elevation:.0f}°"
-
-    if forward_violation and not aft_violation and in_aar_window:
-        return f"X-AAR Conflict az={rel_az:.0f}° el={elevation:.0f}°"
-
-    if forward_violation and aft_violation:
-        cone = "forward & aft cones"
-    elif aft_violation:
-        cone = "aft cone"
-    else:
-        cone = "forward cone"
-    reason = f"X azimuth conflict ({satellite_id}, {cone}, {azimuth:.0f}° relative)"
-    if debug_metadata:
-        extras: list[str] = []
-        abs_component = debug_metadata.get("absolute_azimuth_degrees")
-        elevation_component = debug_metadata.get("elevation_degrees")
-        if abs_component is not None:
-            extras.append(f"abs={float(abs_component):.1f}°")
-        if elevation_component is not None:
-            extras.append(f"elev={float(elevation_component):.1f}°")
-        if debug_metadata.get("elevation_below_min"):
-            extras.append("elev_below_min")
-        if extras:
-            reason = f"{reason} [{' | '.join(extras)}]"
-    return reason
+    return f"X-AAR Conflict az={rel_az:.0f}° el={elevation:.0f}°"
 
 
 def _format_elevation_reason(

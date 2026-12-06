@@ -10,8 +10,8 @@ to show exactly when communication will be **nominal** (all systems working),
 
 **Three Independent Communication Systems:**
 
-- **X-Band:** Military satellite system with fixed azimuth dead zones and manual
-  handoff points
+- **X-Band:** Military satellite system with elevation and AAR pointing
+  restrictions and manual handoff points
 - **Ka (CommKa):** Commercial satellite constellation with automated coverage
   transitions
 - **Ku (StarShield):** LEO constellation backup system, always available unless

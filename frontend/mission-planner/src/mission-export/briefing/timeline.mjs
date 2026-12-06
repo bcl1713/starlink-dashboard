@@ -123,52 +123,8 @@ export function renderTimeline(payload) {
           : state === '?'
             ? '#dce2e8'
             : '#edf1f5',
-        `data-transport="${n}" data-state="${escapeText(state)}"${n === 2 && i.xStarshieldConflict ? ` data-x-starshield-conflict="${escapeText(i.xStarshieldConflict)}"` : ''}`
+        `data-transport="${n}" data-state="${escapeText(state)}"`
       );
-    }
-    if (n === 2) {
-      const conflicts = [];
-      for (const i of payload.intervals) {
-        const kind = i.xStarshieldConflict;
-        if (
-          !(
-            (kind === 'blocked' && i.decisions[n] === 'Down') ||
-            (kind === 'released' && i.decisions[n] === 'Up')
-          )
-        )
-          continue;
-        const last = conflicts.at(-1);
-        if (
-          last &&
-          last.endUtc === i.startUtc &&
-          last.xStarshieldConflict === kind
-        )
-          last.endUtc = i.endUtc;
-        else conflicts.push({ ...i });
-      }
-      for (const run of conflicts) {
-        const label =
-          run.xStarshieldConflict === 'blocked'
-            ? 'Starshield conflict'
-            : 'Conflict released';
-        const shown =
-          width(run) >= 150
-            ? label
-            : width(run) >= 60
-              ? run.xStarshieldConflict === 'blocked'
-                ? 'Conflict'
-                : run.xStarshieldConflict === 'released'
-                  ? 'Released'
-                  : ''
-              : '';
-        if (shown)
-          out += text(
-            x(run.startUtc) + width(run) / 2,
-            y + 14,
-            shown,
-            `text-anchor="middle" class="lane-state conflict-label${run.xStarshieldConflict === 'blocked' ? ' light' : ''}" data-conflict-label data-svg-label`
-          );
-      }
     }
     const unknownRuns = [];
     for (const i of payload.intervals) {

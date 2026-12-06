@@ -93,7 +93,7 @@ export const TimelinePreviewSection: React.FC<TimelinePreviewSectionProps> = ({
           {planningEvaluation ? (
             <div className="min-w-0 space-y-3">
               <h4 className="font-semibold">
-                X-band outage under Starshield preference
+                Planned X-band outage
               </h4>
               <p>
                 {planningEvaluation.outage_seconds} seconds · longest X outage{' '}

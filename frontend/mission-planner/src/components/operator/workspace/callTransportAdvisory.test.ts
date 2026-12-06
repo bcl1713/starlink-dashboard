@@ -64,6 +64,20 @@ it('uses reported assignment and source-backed restriction intervals', () => {
   expect(result.status).toBe('overlap');
   expect(result.windows[0].due_at).toBe('2026-10-28T13:50:00Z');
 });
+it('ignores saved concurrency restrictions from the retired preference', () => {
+  const legacy = {
+    ...snapshot,
+    events: [
+      {
+        ...snapshot.events[0],
+        advisory_type: 'concurrency_restriction' as const,
+      },
+    ],
+  };
+  const result = callTransportAdvisory(call, [call, bridge], legacy, false);
+  expect(result.status).toBe('no_known_overlap');
+  expect(result.windows).toHaveLength(0);
+});
 it('recomputes on reschedule and assignment changes', () => {
   const later = {
     ...call,

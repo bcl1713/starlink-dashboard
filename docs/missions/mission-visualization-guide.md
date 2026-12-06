@@ -21,5 +21,5 @@ mapping, and consistent timezone formatting (UTC, Eastern, T-offset).
 
 ### 4. [Visualization Implementation & Logic](viz/implementation.md)
 
-Handling special cases (X-Ku conflicts, missing timing data), a complete data
+Handling special cases (AAR restrictions, missing timing data), a complete data
 flow example, and summary of key implementation takeaways.

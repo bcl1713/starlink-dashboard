@@ -184,7 +184,7 @@ Timezone handling:
   - EASTERN_TZ = ZoneInfo("America/New_York") for display
 
 Special cases:
-  - X-Ku conflict warnings show as "WARNING" even with DEGRADED state
+  - X warnings reflect independent physical and operational restrictions
   - Use _segment_is_x_ku_warning() to detect this case
   - Segment.impacted_transports may be empty for some reason codes
 

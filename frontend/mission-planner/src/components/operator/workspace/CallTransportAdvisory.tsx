@@ -35,9 +35,7 @@ export function CallTransportAdvisory({
         <p key={event.event_id} className="text-sm">
           {event.kind === 'pop_advisory'
             ? 'PoP Transition Advisory'
-            : event.advisory_type === 'concurrency_restriction'
-              ? 'Coordinated Concurrency Restriction'
-              : 'Scheduled Restriction'}{' '}
+            : 'Scheduled Restriction'}{' '}
           ·{' '}
           {event.transport
             ? transportLabel(event.transport)

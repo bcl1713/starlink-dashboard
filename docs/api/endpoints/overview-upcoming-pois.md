@@ -85,12 +85,12 @@ retain the event data. Route previews provide independent local POI layer
 checkboxes.
 
 `x_band_warning_start` is labelled **X-Band Shut Down** and `x_band_warning_end`
-is labelled **X-Band Turn On**. These planned cues combine Starlink interference
-(the normal aft azimuth sector), elevation below the planning minimum,
-AR/refueling forward-sector conflicts, and manual AR track warning intervals
-(including selected route diversions). A shutdown cue appears when any warning
-begins; a turn-on cue appears only after all warning conditions clear. Changing
-warning causes or swapping between satellites that remain in warning does not
+is labelled **X-Band Turn On**. These planned cues combine elevation below the
+planning minimum, AR/refueling forward-sector conflicts, and manual AR track
+warning intervals (including selected route diversions). A shutdown cue appears
+when any warning begins; a turn-on cue appears only after all warning conditions
+clear. Changing warning causes or swapping between satellites that remain in
+warning does not
 create an extra turn-on cue. Descriptions identify the planned satellite and the
 warning causes at shutdown.
 

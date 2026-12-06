@@ -10,7 +10,7 @@ POP_EVENT = "Starshield Transition Window"
 POP_NOTE = (
     "PoP changes may drop calls and require reestablishment. RF may remain connected. "
     "Full windows are planned outages only without an alternative; "
-    "coordinate X fallback when available."
+    "usable X or Ka can protect the call."
 )
 
 
@@ -78,6 +78,9 @@ def partition_pop_windows(
             classification = call.classification if call else "unknown"
             call_sources = call.source_ids if call else ()
             alternatives = call.usable_alternatives if call else ()
+            if classification == "x_fallback":
+                classification = "advisory"
+                alternatives = tuple(dict.fromkeys((*alternatives, "X")))
             if (
                 interval.physical_posture == "Communications unavailable"
                 and classification != "existing_outage"
@@ -91,10 +94,6 @@ def partition_pop_windows(
             remaining = interval.remaining_transports
             if classification in {"planned_outage", "existing_outage"}:
                 posture, remaining = "Communications unavailable", ()
-            elif classification == "x_fallback":
-                posture, remaining = "Limited / elevated risk", (
-                    "Planned X-Band fallback",
-                )
             elif classification == "unknown":
                 posture, remaining = "Posture uncertain", ()
             result.append(

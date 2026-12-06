@@ -363,7 +363,7 @@ test('actual dateline replay changes Tokyo IP to Los Angeles without an availabi
   await request.post(`/api/v2/missions/${fixture.missionId}/legs/deactivate`);
 });
 
-test('captured conditional missions preserve call bounds, preference and physical replay', async ({
+test('captured conditional missions preserve call bounds and physical replay', async ({
   request,
 }) => {
   const fixtures = JSON.parse(
@@ -373,7 +373,7 @@ test('captured conditional missions preserve call bounds, preference and physica
   for (const [name, seconds, classification] of [
     ['sole', 600, 'planned_outage'],
     ['ka-alternative', 0, 'advisory'],
-    ['x-fallback', 0, 'x_fallback'],
+    ['x-fallback', 0, 'advisory'],
     ['concurrency-hard', 600, 'planned_outage'],
     ['partial-ka', 300, 'planned_outage'],
     ['unknown', 0, 'unknown'],
@@ -406,7 +406,7 @@ test('captured conditional missions preserve call bounds, preference and physica
         : `PoP contribution: ${seconds}s`
     );
     if (name === 'x-fallback')
-      await expect(panel).toContainText('activation is not automatic');
+      await expect(panel).toContainText('alternative available: X');
     if (name === 'partial-ka') {
       await expect(panel).toContainText('Planned communications outage');
       await expect(panel).toContainText('Transition advisory');
@@ -445,7 +445,7 @@ test('captured conditional missions preserve call bounds, preference and physica
     samples.some((sample) =>
       sample.status.call_continuity?.intervals.some(
         (span: { classification: string }) =>
-          span.classification === 'x_fallback'
+          span.classification === 'advisory'
       )
     )
   ).toBeTruthy();

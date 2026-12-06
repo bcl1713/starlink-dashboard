@@ -169,9 +169,7 @@ class TestMissionTimelineExporters:
         assert artifact.extension == "csv"
         assert artifact.media_type == "text/csv"
 
-    def test_x_ku_conflict_segments_render_as_transport_concurrency_advisory(
-        self, mission
-    ):
+    def test_legacy_x_ku_conflict_only_segments_export_as_nominal(self, mission):
         start = datetime(2025, 11, 5, 2, 0, tzinfo=timezone.utc)
         warning_segment = TimelineSegment(
             id="seg-warning",
@@ -194,14 +192,14 @@ class TestMissionTimelineExporters:
 
         df = mission_exporter._segment_rows(timeline, mission)
         row = df.iloc[0]
-        assert row["Status"] == "ADVISORY"
+        assert row["Status"] == "NOMINAL"
         assert row["Call Posture"] == "Call continuity unresolved"
         assert row["Call Continuity"] == "unknown"
-        assert row["Primary Reason"] == "X Band / Ku conflict"
+        assert row["Primary Reason"] == "nominal window"
         assert row["X-Band"] == "AVAILABLE"
         assert row["StarShield"] == "AVAILABLE"
         assert row["Systems Affected"] == ""
-        assert row["Reasons"] == "X/Ku Conflict"
+        assert row["Reasons"] == "Nominal calls"
         assert "PACE" not in row["Reasons"]
 
     def test_aar_boundary_and_landing_markers_export_inline_in_reasons(self, mission):

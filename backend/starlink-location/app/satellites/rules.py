@@ -69,7 +69,7 @@ class MissionEvent:
 class ConstraintConfig:
     """Configuration for X transport azimuth constraints and buffers."""
 
-    normal_azimuth_min: float = 135.0  # Normal ops: 135° to 225° forbidden
+    normal_azimuth_min: float = 135.0  # Legacy configuration; normal aft cone is usable
     normal_azimuth_max: float = 225.0
     aar_azimuth_min: float = 315.0  # AAR: 315° to 45° forbidden (wraps)
     aar_azimuth_max: float = 45.0

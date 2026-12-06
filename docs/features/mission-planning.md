@@ -162,12 +162,11 @@ windows and city-to-city UTC details. Each window is the estimated geographic
 crossing time minus five minutes through plus five minutes. Every transition
 remains visible. Its full window counts as a planned communications outage only
 where Starshield is the sole usable call transport. Available Ka or X prevents
-that transition outage. X blocked only by Starshield concurrency is a planned
-fallback; an independent AR, geometry, manual or other constraint disqualifies
-it. The projection splits at capability changes and unions overlapping outages.
-Planning totals and posture reflect this call-continuity assessment. Measured
-transport availability and the normal Starshield preference remain unchanged; no
-service switches or X activation happen automatically.
+that transition outage. The normal 135°–225° aft X cone is usable, subject to
+independent elevation, AAR, transition and manual restrictions. The projection
+splits at capability changes and unions overlapping outages. Planning totals
+and posture reflect this call-continuity assessment. No service switches or X
+activation happen automatically.
 
 Overview is a customer-facing 10-foot map. Starshield transition entry and exit
 use the existing POI layer; a brief glass-themed advisory appears during an

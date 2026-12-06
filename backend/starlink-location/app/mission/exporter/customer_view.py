@@ -4,8 +4,6 @@ import json
 from dataclasses import dataclass
 from datetime import datetime
 
-from app.mission.models import Transport
-
 from .briefing_clocks import EASTERN
 from .customer_clocks import CustomerRange, format_customer_range
 from .customer_pop import POP_EVENT
@@ -72,39 +70,7 @@ def restriction_labels(interval: BriefingInterval) -> tuple[str, ...]:
 
 
 def starshield_conflict(interval, source_by_id):
-    """Identify active X/Starshield concurrency evidence without changing usability."""
-    policy = False
-    found = False
-    for identity in interval.decisions[2].source_ids:
-        source = source_by_id.get(identity)
-        if source is None or source.transport not in {Transport.X, None}:
-            continue
-        metadata = source.metadata
-        if metadata.get("stale") is True:
-            continue
-        reasons = (
-            metadata.get("source_reasons")
-            or json.loads(source.original_json).get("reasons")
-            or [source.reason]
-        )
-        constraints = metadata.get("raw_constraints", [])
-        transport_constraints = metadata.get("transport_constraints", {})
-        if isinstance(transport_constraints, dict):
-            constraints = [*constraints, *transport_constraints.get("X", [])]
-        if (
-            "x_aft_cone" in constraints
-            or metadata.get("constraint") == "x_aft_cone"
-            or any(reason.startswith("X-Ku Conflict") for reason in reasons)
-        ):
-            found = True
-            policy |= source.source_type == "planning_policy" or bool(
-                metadata.get("planning_policy")
-            )
-    if not found:
-        return None
-    if policy and interval.decisions[1].value == "Down":
-        return "released"
-    return "blocked" if interval.decisions[2].value == "Down" else None
+    """Retain the old document field without reporting retired interference."""
 
 
 def _key(interval, source_by_id):
@@ -121,21 +87,11 @@ def _key(interval, source_by_id):
 
 def _impact(interval, source_by_id):
     parts = list(restriction_labels(interval))
-    conflict = starshield_conflict(interval, source_by_id)
     down = [n for n, d in zip(TRANSPORT_NAMES, interval.decisions) if d.value == "Down"]
-    if conflict == "blocked":
-        down = [n for n in down if n != "X-Band MILSATCOM"]
     if len(down) == 3:
         parts.append("All transports unavailable")
     elif down:
         parts.append(" + ".join(down) + " unavailable")
-    if conflict:
-        parts.append(
-            {
-                "blocked": "X–Starshield conflict",
-                "released": "X–Starshield conflict released",
-            }[conflict]
-        )
     if interval.pop_transition_ids:
         parts.append(POP_EVENT)
     return "; ".join(parts) or (
@@ -241,8 +197,6 @@ def project_customer_leg(
                 "No secure-call transport",
                 "Communications unavailable",
             )
-        elif first.call_classification == "x_fallback":
-            remaining, posture = "Planned X-Band fallback", first.posture
         elif first.call_classification == "unknown":
             remaining, posture = "Call continuity unresolved", "Assessment incomplete"
         rows.append(

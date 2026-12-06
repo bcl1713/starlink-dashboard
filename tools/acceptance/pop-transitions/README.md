@@ -38,8 +38,8 @@ hashes connect observations to their immutable candidate.
 Early/late/mismatch cases are explicitly labelled deterministic provider
 fixtures through the shipped evaluator. They are separate from the actual HTTP
 simulation observations. Neither category claims measured operational Starshield
-handover timing. Actual service availability and preference remain governed by
-the existing transport logic.
+handover timing. Actual service availability remains governed by the existing
+transport logic.
 
 Focused runner tests cover dirty/mismatched candidates, image identity,
 wall-clock failure termination and teardown after browser/PDF failures:
@@ -53,10 +53,10 @@ timeout --kill-after=10s 5m uv run \
 Conditional controls use the shipped planning capture and route-acceptance
 services inside the actual candidate image. Captured route, satellite, coverage,
 constraints and evaluation context are then persisted through the ordinary leg
-API. The sole-Starshield, Ka-alternative, concurrency-only X and concurrency
-plus independent elevation controls assert 600/0/0/600 seconds respectively. A
+API. The sole-Starshield, Ka-alternative, aft-cone X and aft-cone X with
+independent elevation controls assert 600/0/0/600 seconds respectively. A
 Ka recovery at the crossing asserts 300 seconds; an unspecified X capability
-remains unresolved. The replay preserves the captured Prefer Starshield policy
+remains unresolved. The replay preserves the captured planning policy identifier
 and all physical transport events; qualification does not activate another
 transport.
 
@@ -70,11 +70,10 @@ explicitly intercepted early/late/mismatch presentation fixtures.
 
 Physical replay is compared at the HTTP response's exact mission clock against
 actual-image prepared replay frames. This differs from the saved planner's
-availability projection: legacy concurrency advisories can retain planner X
-availability, and the replay retains terminal physical landing blackouts. A
+availability projection, and the replay retains terminal physical landing blackouts. A
 second preparation with an unavailable PoP catalog must produce identical
-physical events. The captured planning transport configuration and Starshield
-preference must also remain unchanged after replay; a physical X capability
+physical events. The captured planning transport configuration must also remain
+unchanged after replay; a physical X capability
 value does not imply operator activation.
 
 Normal replay runs for 300 seconds so the real active-window Overview can be
