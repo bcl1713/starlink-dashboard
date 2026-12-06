@@ -3,6 +3,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 
+import app.mission.storage  # noqa: F401 - initialize mission models before ground-entry metrics
 from app.services.ground_entry_point import GroundEntryPoint
 from app.services.pop.catalog import DEFAULT_CATALOG_PATH, load_catalog
 from app.services.pop.live import evaluate_live
